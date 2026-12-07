@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- Dependencies: security updates of the desktop app's build tools (tar 8, cross-spawn, glob, minimatch); nothing
+  that ships in the apps or the Docker image changes.
+
 ## [1.6.4] - 2026-11-19
 
 ### Everywhere

@@ -31,8 +31,13 @@ trustPolicyExclude:
 # app-builder-lib pins @electron/asar 3.4.1, which calls minimatch 3's default export; it loads asar with a dynamic
 # import and uses only createPackageFromStreams and statFile, which asar 4 has. Re-check (and drop each entry once
 # its dependents require a fixed version) at every update of @fastify/static or electron-builder.
+# December 2026: glob 14.0.6+ and minimatch 11.0.8+ (moderate / high, ignore patterns and pattern compile time), and
+# tar 8 (many high advisories, symlink escapes and parser DoS; none fixed in 7). tar comes in only through
+# electron-builder's @electron/rebuild > node-gyp, which never runs (the desktop build sets npmRebuild and
+# nodeGypRebuild to false); tar 8 keeps the CommonJS entry and the x / c / t API node-gyp uses.
 overrides:
   '@electron/asar@3': 4.3.1
-  glob@13: 14.0.3
-  minimatch@10: 11.0.3
-  minimatch@5: 11.0.3
+  glob@13: 14.0.7
+  minimatch@10: 11.0.10
+  minimatch@5: 11.0.10
+  tar@7: 8.1.0
