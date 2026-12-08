@@ -3,12 +3,13 @@
 What changed in each release of Chartmate. Versions follow [semantic versioning](https://semver.org); the desktop
 app, the Docker image and the release tag share one version number.
 
-## Unreleased
+## [1.6.5] - 2026-12-08
 
 ### Everywhere
 
-- Dependencies: security updates of the desktop app's build tools (tar 8, cross-spawn, glob, minimatch); nothing
-  that ships in the apps or the Docker image changes.
+- Dependencies: Electron 45.5.0 (Chromium and Node.js fixes in the desktop app), patch and minor updates of
+  better-sqlite3, kysely, undici, @fastify/static, yahoo-finance2 and KLineChart, and security updates of the desktop
+  app's build tools (tar 8, cross-spawn, glob, minimatch).
 
 ## [1.6.4] - 2026-11-19
 
