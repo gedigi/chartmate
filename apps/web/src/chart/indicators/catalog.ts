@@ -8,13 +8,17 @@ import type { CatalogEntry } from './types';
 
 export type { CatalogEntry } from './types';
 
+/** Most lines of an indicator whose periods the user adds and removes: one per indicator palette slot. */
+export const MAX_VARIABLE_LINES = 6;
+
 const periods = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1} period`);
 const numbered = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
 
 /**
  * KLineChart built-ins we expose. `lines` follow each template's line-figure order.
  * Default line colors: line i uses palette slot i (INDICATOR_PALETTE, 0-based), except BOLL (Upper/Middle/Lower = slots
- * 1/0/2, so the middle band matches MA's first line) and VWAP (slot 5, see custom/vwap.ts). Max 4 lines today.
+ * 1/0/2, so the middle band matches MA's first line) and VWAP (slot 5, see custom/vwap.ts). At most 6 lines (MA / EMA,
+ * whose periods the user adds and removes: `variableParams`).
  * Note: KLineChart's `MA` is the simple moving average; its `SMA` is a different, weighted average.
  * `levels`: conventional reference lines of oscillators: zero lines of MACD / AO / ROC / MTM /
  * TRIX, overbought / oversold bands of RSI (70 / 30), KDJ (80 / 20), CCI (+-100) and WR (-20 / -80; KLineChart's WR
@@ -22,8 +26,8 @@ const numbered = (prefix: string, n: number) => Array.from({ length: n }, (_, i)
  */
 const BUILTIN: CatalogEntry[] = [
   // overlays (candle pane)
-  { name: 'MA', label: 'Moving average (SMA)', pane: 'main', defaultParams: [5, 10, 30, 60], paramLabels: periods('MA', 4), lines: numbered('MA', 4) },
-  { name: 'EMA', label: 'Exponential moving average', pane: 'main', defaultParams: [6, 12, 20], paramLabels: periods('EMA', 3), lines: numbered('EMA', 3) },
+  { name: 'MA', label: 'Moving average (SMA)', pane: 'main', defaultParams: [5, 10, 30, 60], paramLabels: periods('MA', 4), lines: numbered('MA', 4), variableParams: { min: 1, max: MAX_VARIABLE_LINES } },
+  { name: 'EMA', label: 'Exponential moving average', pane: 'main', defaultParams: [6, 12, 20], paramLabels: periods('EMA', 3), lines: numbered('EMA', 3), variableParams: { min: 1, max: MAX_VARIABLE_LINES } },
   { name: 'BOLL', label: 'Bollinger Bands', pane: 'main', defaultParams: [20, 2], paramLabels: ['Period', 'Std dev'], lines: ['Upper', 'Middle', 'Lower'], lineSlots: [1, 0, 2], decimalParams: [1] },
   // SAR params are percentages (KLineChart divides by 100); it draws circles, so there are no line colors.
   { name: 'SAR', label: 'Parabolic SAR', pane: 'main', defaultParams: [2, 2, 20], paramLabels: ['Start AF (%)', 'Step (%)', 'Max AF (%)'], lines: [], decimalParams: [0, 1, 2] },
@@ -152,12 +156,42 @@ export function migrateLegacyLineColors(name: string, colors: readonly string[])
 /**
  * Stored-params migration: older layouts may hold fewer params than the catalog now defines (e.g. a param
  * added later). Missing trailing params get the catalog defaults; extra ones are dropped. Unknown indicators
- * keep their stored params.
+ * keep their stored params. An indicator whose periods the user adds and removes (`variableParams`) keeps its own
+ * count, within its min / max (an empty list falls back to the defaults).
  */
 export function migrateCalcParams(name: string, stored: readonly number[]): number[] {
   const entry = catalogEntry(name);
   if (!entry) return [...stored];
+  const v = entry.variableParams;
+  if (v) return stored.length >= Math.max(v.min, 1) ? stored.slice(0, v.max) : [...entry.defaultParams];
   return entry.defaultParams.map((d, i) => stored[i] ?? d);
+}
+
+/** Labels of the params of indicator `name` with `count` params (variable indicators: one per period). */
+export function paramLabelsFor(name: string, count: number): string[] {
+  const entry = catalogEntry(name);
+  if (!entry) return Array.from({ length: count }, (_, i) => `Param ${i + 1}`);
+  return entry.variableParams ? periods(entry.name, count) : entry.paramLabels;
+}
+
+/** Names of the lines indicator `name` draws with params `params` (variable indicators: one per period). */
+export function lineNamesFor(name: string, params: readonly unknown[]): string[] {
+  const entry = catalogEntry(name);
+  if (!entry) return [];
+  return entry.variableParams ? numbered(entry.name, params.length) : entry.lines;
+}
+
+/**
+ * A period to add to a variable indicator's `params`: the first catalog default not already in the list, else
+ * double the largest (capped at MAX_PERIOD, then the first free value below it).
+ */
+export function nextPeriod(name: string, params: readonly number[]): number {
+  const used = new Set(params);
+  const fresh = catalogEntry(name)?.defaultParams.find((d) => !used.has(d));
+  if (fresh !== undefined) return fresh;
+  let p = Math.min(MAX_PERIOD, Math.max(1, ...params) * 2);
+  while (used.has(p) && p > 1) p--;
+  return p;
 }
 
 /**

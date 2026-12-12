@@ -118,8 +118,8 @@ beforeEach(() => {
 });
 const make = () => new ChartAdapter(el, { theme: 'dark' });
 const chart = () => k.state.chart;
-const MA_DARK = ['#f2b861', '#a99bff', '#3fc8e4', '#ff8f5a'];
-const MA_LIGHT = ['#c98512', '#5b49e0', '#0a8ea6', '#e0621a'];
+const MA_DARK = ['#f2b861', '#a99bff', '#3fc8e4', '#ff8f5a', '#f27bd0', '#6f9dff'];
+const MA_LIGHT = ['#c98512', '#5b49e0', '#0a8ea6', '#e0621a', '#c8399a', '#2f62d6'];
 type LineStyles = { styles?: { lines?: Array<{ color: string; size: number }> } };
 const lineColors = (c: unknown) => (c as LineStyles).styles?.lines?.map((l) => l.color);
 
@@ -1053,7 +1053,7 @@ describe('ChartAdapter', () => {
       const calls = chart().overrideIndicator.mock.calls.map((c) => c[0] as { id: string } & LineStyles);
       expect(lineColors(calls.find((c) => c.id === plain))).toEqual(MA_LIGHT);
       const w = calls.find((c) => c.id === wide)!;
-      expect(lineColors(w)).toEqual(MA_LIGHT.slice(0, 3));
+      expect(lineColors(w)).toEqual(MA_LIGHT); // MA / EMA always get all six possible lines
       expect(w.styles!.lines![0]!.size).toBe(3); // width override survives
       expect(lineColors(calls.find((c) => c.id === user))).toEqual(['#111111', '#222222', '#333333']);
       expect(a.listIndicators().find((i) => i.id === user)!.lineColors).toEqual(['#111111', '#222222', '#333333']);
@@ -1065,13 +1065,13 @@ describe('ChartAdapter', () => {
     it('a theme toggle re-applies the palette to the lines a user did not edit (sparse or old dense colors)', () => {
       const a = make();
       const sparse = a.addIndicator({ name: 'MA', pane: 'main', lineColors: ['', '#123456'] });
-      expect(lineColors(chart().createIndicator.mock.calls.at(-1)![0])).toEqual([MA_DARK[0], '#123456', MA_DARK[2], MA_DARK[3]]);
+      expect(lineColors(chart().createIndicator.mock.calls.at(-1)![0])).toEqual([MA_DARK[0], '#123456', ...MA_DARK.slice(2)]);
       const dense = a.addIndicator({ name: 'EMA', pane: 'main', lineColors: [MA_DARK[0]!, '#654321', MA_DARK[2]!] });
       chart().overrideIndicator.mockClear();
       a.setTheme('light');
       const calls = chart().overrideIndicator.mock.calls.map((c) => c[0] as { id: string } & LineStyles);
-      expect(lineColors(calls.find((c) => c.id === sparse && c.styles?.lines))).toEqual([MA_LIGHT[0], '#123456', MA_LIGHT[2], MA_LIGHT[3]]);
-      expect(lineColors(calls.find((c) => c.id === dense && c.styles?.lines))).toEqual([MA_LIGHT[0], '#654321', MA_LIGHT[2]]);
+      expect(lineColors(calls.find((c) => c.id === sparse && c.styles?.lines))).toEqual([MA_LIGHT[0], '#123456', ...MA_LIGHT.slice(2)]);
+      expect(lineColors(calls.find((c) => c.id === dense && c.styles?.lines))).toEqual([MA_LIGHT[0], '#654321', ...MA_LIGHT.slice(2)]);
     });
 
     it('an update to a shorter sparse color list writes every line: a dropped override returns to the theme default', () => {
@@ -1151,6 +1151,14 @@ describe('ChartAdapter', () => {
       expect(a.listIndicators()[0]).toMatchObject({ id, lineWidths: [3], lineStyles: ['solid', 'dashed'], barColors: { up: '#00ff00', down: '#ff0000' } });
     });
 
+    it('an MA with one period (MA 50) still gets all six lines styled, so periods added later have their colors', () => {
+      const a = make();
+      const id = a.addIndicator({ name: 'MA', pane: 'main', calcParams: [50] });
+      expect(lineColors(chart().createIndicator.mock.calls.at(-1)![0])).toEqual(MA_DARK);
+      a.updateIndicator(id, { calcParams: [20, 50, 100, 200, 300, 400] });
+      expect(chart().overrideIndicator).toHaveBeenLastCalledWith(expect.objectContaining({ id, calcParams: [20, 50, 100, 200, 300, 400] }));
+    });
+
     it('a partial override array still gives every catalog line the theme palette on create', () => {
       const a = make();
       a.addIndicator({ name: 'EMA', pane: 'main', lineWidths: [3] });
@@ -1159,6 +1167,9 @@ describe('ChartAdapter', () => {
         expect.objectContaining({ color: '#f2b861', size: 3 }),
         expect.objectContaining({ color: '#a99bff', size: 1 }),
         expect.objectContaining({ color: '#3fc8e4', size: 1 }),
+        expect.objectContaining({ color: '#ff8f5a', size: 1 }),
+        expect.objectContaining({ color: '#f27bd0', size: 1 }),
+        expect.objectContaining({ color: '#6f9dff', size: 1 }),
       ]);
     });
 

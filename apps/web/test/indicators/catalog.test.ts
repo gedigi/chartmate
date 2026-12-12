@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { INDICATOR_PALETTE } from '../../src/chart/theme';
 import {
-  CATALOG, catalogEntry, defaultLineColor, defaultLineColors, defaultLineToken, effectiveLineColor, indicatorLabel, lineColorOverride, migrateCalcParams,
-  sparseLineColors, validateParam,
+  CATALOG, catalogEntry, defaultLineColor, defaultLineColors, defaultLineToken, effectiveLineColor, indicatorLabel, lineColorOverride, lineNamesFor,
+  MAX_VARIABLE_LINES, migrateCalcParams, nextPeriod, paramLabelsFor, sparseLineColors, validateParam,
 } from '../../src/chart/indicators/catalog';
 import { CUSTOM_INDICATORS } from '../../src/chart/indicators/extensions';
 
@@ -183,5 +183,38 @@ describe('migrateCalcParams', () => {
   });
   it('leaves unknown indicators as stored', () => {
     expect(migrateCalcParams('NOPE', [1])).toEqual([1]);
+  });
+});
+
+describe('indicators with periods the user adds and removes (MA, EMA)', () => {
+  it('MA and EMA take a list of periods, up to one line per palette slot', () => {
+    expect(catalogEntry('MA')!.variableParams).toEqual({ min: 1, max: MAX_VARIABLE_LINES });
+    expect(catalogEntry('EMA')!.variableParams).toEqual({ min: 1, max: MAX_VARIABLE_LINES });
+    expect(catalogEntry('RSI')!.variableParams).toBeUndefined();
+    expect(MAX_VARIABLE_LINES).toBe(6);
+  });
+
+  it('migrateCalcParams keeps their own count (a single MA 50), at most the max; an empty list gets the defaults', () => {
+    expect(migrateCalcParams('MA', [50])).toEqual([50]);
+    expect(migrateCalcParams('EMA', [9, 21])).toEqual([9, 21]);
+    expect(migrateCalcParams('MA', [5, 10, 30, 60])).toEqual([5, 10, 30, 60]); // older layouts unchanged
+    expect(migrateCalcParams('MA', [1, 2, 3, 4, 5, 6, 7, 8])).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(migrateCalcParams('MA', [])).toEqual([5, 10, 30, 60]);
+  });
+
+  it('labels and lines follow the count; fixed indicators keep the catalog ones', () => {
+    expect(paramLabelsFor('MA', 2)).toEqual(['MA1 period', 'MA2 period']);
+    expect(lineNamesFor('EMA', [50])).toEqual(['EMA1']);
+    expect(lineNamesFor('MA', [5, 10, 20, 50, 100, 200])).toHaveLength(6);
+    expect(paramLabelsFor('BOLL', 2)).toEqual(['Period', 'Std dev']);
+    expect(lineNamesFor('BOLL', [20, 2])).toEqual(['Upper', 'Middle', 'Lower']);
+    expect(paramLabelsFor('NOPE', 2)).toEqual(['Param 1', 'Param 2']);
+  });
+
+  it('nextPeriod: the first unused default, else double the largest (capped, never a duplicate)', () => {
+    expect(nextPeriod('MA', [50])).toBe(5);
+    expect(nextPeriod('MA', [5, 10, 30, 60])).toBe(120);
+    expect(nextPeriod('EMA', [6, 12, 20])).toBe(40);
+    expect(nextPeriod('MA', [5, 10, 30, 60, 1000])).toBe(999);
   });
 });

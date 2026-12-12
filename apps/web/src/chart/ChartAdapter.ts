@@ -745,22 +745,25 @@ export class ChartAdapter {
   // ── indicators ────────────────────────────────────────────────────────────
 
   /** Default lines of indicator `name`: KLineChart's line style with the active theme's palette color per slot. */
-  private defaultLines(name: string): IndicatorStyle['lines'] {
+  private defaultLines(name: string, lineCount = catalogEntry(name)?.lines.length ?? 0): IndicatorStyle['lines'] {
     const base = this.chart.getStyles().indicator.lines;
-    const n = Math.max(catalogEntry(name)?.lines.length ?? 0, base.length);
+    const n = Math.max(lineCount, base.length);
     return Array.from({ length: n }, (_, i) => ({ ...base[i % base.length]!, color: defaultLineColor(i, name, this.theme) }));
   }
 
   /**
    * KLineChart styles for the overrides; `reset` lists the kinds (lines / bars) that had overrides before and
    * must be written back to their defaults explicitly when they are gone (KLineChart merges override styles).
+   * An indicator whose periods the user adds and removes (MA / EMA, `variableParams`) always gets all its possible
+   * lines, so a period added later already has its palette color.
    */
   private indicatorStyles(name: string, o: IndicatorOverrides, reset?: IndicatorOverrides, force: false | true | 'all-lines' = false): DeepPartial<IndicatorStyle> | undefined {
     const styles: DeepPartial<IndicatorStyle> = {};
     const hasLines = Boolean(o.lineColors || o.lineWidths || o.lineStyles);
-    const lineCount = catalogEntry(name)?.lines.length ?? 0;
+    const entry = catalogEntry(name);
+    const lineCount = entry?.variableParams?.max ?? entry?.lines.length ?? 0;
     if (hasLines || (reset && (reset.lineColors || reset.lineWidths || reset.lineStyles)) || (force && lineCount > 0)) {
-      const defaults = this.defaultLines(name);
+      const defaults = this.defaultLines(name, lineCount);
       // A palette reference resolves in the active theme (re-run on theme and candle color changes); a hex is drawn as is.
       const lineColor = (c: string | undefined) => (c !== undefined && isDrawingColorToken(c) ? resolvePaletteColor(c, this.theme, this.appearance) : c);
       // Every catalog line is written, always: KLineChart merges style arrays by index, so a line past a shorter

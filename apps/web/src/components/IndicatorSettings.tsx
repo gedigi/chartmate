@@ -1,6 +1,8 @@
 import { isDrawingColorToken, MAX_LINE_WIDTH, MIN_LINE_WIDTH, type IndicatorState, type LineStyleKind, type ThemedAppearance } from '@chartmate/shared';
 import { useId, useState, type FormEvent, type JSX } from 'react';
-import { catalogEntry, defaultLineToken, lineColorOverride, migrateCalcParams, sparseLineColors, validateParam } from '../chart/indicators/catalog';
+import {
+  catalogEntry, defaultLineToken, lineColorOverride, lineNamesFor, migrateCalcParams, nextPeriod, paramLabelsFor, sparseLineColors, validateParam,
+} from '../chart/indicators/catalog';
 import { drawingSwatches } from '../chart/drawingColors';
 import { defaultBarColors, effectiveBarColors, type ThemeName } from '../chart/theme';
 import { LINE_STYLES, parseLineStyle } from '../chart/drawingStyles';
@@ -40,25 +42,48 @@ function barPick(side: 'up' | 'down', stored: { up: string; down: string } | und
  * (1–4) / styles (solid, dashed, dotted) and, for histogram indicators, the up/down bar colors.
  * Oscillators with catalog reference levels (RSI 70 / 30, MACD 0, …) get a Levels section: a show toggle and the
  * level values, saved only while they differ from the defaults (hidden → `showLevels: false`).
+ * MA / EMA (`variableParams`): periods are added and removed (one line each, e.g. just MA 50); a line keeps its
+ * color, width and style when an earlier one is removed.
  */
 export function IndicatorSettings({ state, onSave, onClose, theme = 'dark', appearance }: IndicatorSettingsProps): JSX.Element {
   const swatches = drawingSwatches(theme, appearance);
   const entry = catalogEntry(state.name);
   const defaults = entry?.defaultParams ?? state.calcParams;
-  const labels = entry?.paramLabels ?? state.calcParams.map((_, i) => `Param ${i + 1}`);
-  const lines = entry?.lines ?? [];
-  const defaultColors = lines.map((_, i) => defaultLineToken(i, state.name));
+  const variable = entry?.variableParams;
 
   // Explicit migration of stored params (shorter lists are padded with defaults); the user sees complete values
   // and Save writes the clean, complete list.
   const [values, setValues] = useState(() => {
     const params = entry ? migrateCalcParams(state.name, state.calcParams) : state.calcParams;
-    return labels.map((_, i) => String(params[i] ?? ''));
+    const count = variable ? params.length : paramLabelsFor(state.name, state.calcParams.length).length;
+    return Array.from({ length: count }, (_, i) => String(params[i] ?? ''));
   });
+  const labels = paramLabelsFor(state.name, values.length);
+  const lines = lineNamesFor(state.name, values);
+  const initialLines = lineNamesFor(state.name, entry ? migrateCalcParams(state.name, state.calcParams) : state.calcParams);
+  const defaultColors = lines.map((_, i) => defaultLineToken(i, state.name));
   // Each line's palette reference (or the hex it was saved with before references); its default slot when unset.
-  const [colors, setColors] = useState(() => lines.map((_, i) => lineColorOverride(state.name, i, state.lineColors?.[i]) ?? defaultColors[i]!));
-  const [widths, setWidths] = useState(() => lines.map((_, i) => state.lineWidths?.[i] ?? 1));
-  const [styles, setStyles] = useState<LineStyleKind[]>(() => lines.map((_, i) => state.lineStyles?.[i] ?? 'solid'));
+  const [colors, setColors] = useState(() => initialLines.map((_, i) => lineColorOverride(state.name, i, state.lineColors?.[i]) ?? defaultLineToken(i, state.name)));
+  const [widths, setWidths] = useState(() => initialLines.map((_, i) => state.lineWidths?.[i] ?? 1));
+  const [styles, setStyles] = useState<LineStyleKind[]>(() => initialLines.map((_, i) => state.lineStyles?.[i] ?? 'solid'));
+  const canRemove = variable !== undefined && values.length > Math.max(variable.min, 1);
+  const canAdd = variable !== undefined && values.length < variable.max;
+  /** Removes period `i` and its line (the lines after it keep their own color, width and style). */
+  const removePeriod = (i: number) => {
+    const drop = <T,>(xs: T[]) => xs.filter((_, j) => j !== i);
+    setValues(drop);
+    setColors(drop);
+    setWidths(drop);
+    setStyles(drop);
+  };
+  const addPeriod = () => {
+    const n = values.length;
+    const period = nextPeriod(state.name, values.map(Number).filter((v) => Number.isFinite(v)));
+    setValues((vs) => [...vs, String(period)]);
+    setColors((cs) => [...cs, defaultLineToken(n, state.name)]);
+    setWidths((ws) => [...ws, 1]);
+    setStyles((ss) => [...ss, 'solid']);
+  };
   const hasBars = entry?.bars === true;
   const [bars, setBars] = useState<{ up: string; down: string }>(() => ({
     up: barPick('up', state.barColors, theme, appearance), down: barPick('down', state.barColors, theme, appearance),
@@ -96,10 +121,12 @@ export function IndicatorSettings({ state, onSave, onClose, theme = 'dark', appe
   };
 
   const reset = () => {
-    setValues(labels.map((_, i) => String(defaults[i] ?? '')));
-    setColors(defaultColors);
-    setWidths(lines.map(() => 1));
-    setStyles(lines.map(() => 'solid'));
+    const params = variable ? defaults : labels.map((_, i) => defaults[i]);
+    const resetLines = lineNamesFor(state.name, params);
+    setValues(params.map((d) => String(d ?? '')));
+    setColors(resetLines.map((_, i) => defaultLineToken(i, state.name)));
+    setWidths(resetLines.map(() => 1));
+    setStyles(resetLines.map(() => 'solid'));
     setBars({ ...DEFAULT_BARS });
     setShowLevels(true);
     setLevelsText(formatLevels(defaultLevels ?? []));
@@ -114,7 +141,7 @@ export function IndicatorSettings({ state, onSave, onClose, theme = 'dark', appe
           const id = `${idBase}-p${i}`;
           const err = errors[i];
           return (
-            <div key={id} className="settings-row">
+            <div key={id} className={variable ? 'settings-row settings-period' : 'settings-row'}>
               <label htmlFor={id}>{label}</label>
               <input
                 id={id}
@@ -126,10 +153,24 @@ export function IndicatorSettings({ state, onSave, onClose, theme = 'dark', appe
                 onChange={(e) => setValues((vs) => vs.map((v, j) => (j === i ? e.target.value : v)))}
                 data-autofocus={i === 0 ? true : undefined}
               />
+              {canRemove && (
+                <button type="button" className="settings-remove" aria-label={`Remove ${label}`} title="Remove" onClick={() => removePeriod(i)}>
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false">
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                </button>
+              )}
               {err && <span id={`${id}-err`} className="form-error settings-error">{err}</span>}
             </div>
           );
         })}
+        {variable && (
+          <div className="settings-add">
+            <button type="button" onClick={addPeriod} disabled={!canAdd} title={canAdd ? undefined : `At most ${variable.max} lines`}>
+              Add period
+            </button>
+          </div>
+        )}
         {lines.length > 0 && (
           <fieldset className="settings-colors">
             <legend>Colors</legend>

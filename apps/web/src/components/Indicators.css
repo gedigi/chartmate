@@ -57,6 +57,15 @@
 .chart-appearance .appearance-preview { align-self: flex-start; }
 .chart-appearance .appearance-warning { margin: 0; padding: 3px 8px; border-radius: var(--radius); font-size: 12px; background: var(--warn-bg); color: var(--warn-text); }
 .settings-error { grid-column: 2; font-size: 12px; }
+/* MA / EMA periods: a remove button after each value, and Add period below the list. */
+.settings-row.settings-period { grid-template-columns: 1fr 120px 28px; }
+.settings-remove {
+  width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+}
+.settings-remove:hover { color: var(--text); }
+.settings-add { display: flex; justify-content: flex-end; }
+.settings-add button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .settings-colors { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 0; padding: 8px 12px 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .settings-colors legend { padding: 0 4px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
 .settings-check { display: flex; align-items: center; gap: 6px; }

@@ -30,6 +30,12 @@ export interface CatalogEntry {
    * settings dialog lets the user hide or edit them. Omit for overlays and indicators without conventional levels.
    */
   levels?: number[];
+  /**
+   * The params are a list the user grows or shrinks, one line per param (MA / EMA periods: track just MA 50, or six
+   * averages). `defaultParams` is the list a new indicator starts with; `paramLabels` / `lines` describe it, and
+   * other counts are named after the indicator (`MA3 period`, line `MA3`). At most `max` (the palette has 6 slots).
+   */
+  variableParams?: { min: number; max: number };
   /** Optional longer explanation (picker / chip tooltip). */
   description?: string;
 }

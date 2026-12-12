@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- MA and EMA: add or remove periods in their settings (**Add period**, and **×** next to a period), from a single line
+  such as MA 50 up to six. Each line keeps its color when another is removed.
+
 ## [1.6.5] - 2026-12-08
 
 ### Everywhere

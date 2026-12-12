@@ -595,6 +595,11 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
   rejects larger layouts). Indicators are a **single global set**, configured once and shown on every ticker;
   timeframe, session, chart type and appearance are global too (all stored in the `default` layout).
   Older per-symbol `sym:<id>` layouts from earlier versions are ignored.
+- **Moving averages, as many as you want**: MA (simple) and EMA keep a list of periods, one line each. In their
+  settings, **Add period** adds a line (up to 6, one per palette color) and the **×** next to a period removes it,
+  so the chart can track a single MA 50, or MA 50 and MA 200. A line keeps its color, width and style when an
+  earlier one is removed; **Reset** brings back the default periods. Layouts from earlier versions keep their
+  periods as they were.
 - **Indicator settings** also set each line's width (1–4 px) and solid/dashed/dotted style, and the up/down bar
   colors of histogram indicators (VOL, MACD, AO, PPO). Line and bar colors come from the same theme swatches as
   drawings (see Drawing colors), never a free color wheel, and are stored as the swatch, so a picked color

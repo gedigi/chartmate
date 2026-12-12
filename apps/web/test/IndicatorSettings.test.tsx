@@ -6,6 +6,7 @@ import { IndicatorSettings } from '../src/components/IndicatorSettings';
 
 const RSI: IndicatorState = { name: 'RSI', pane: 'sub', calcParams: [6, 12, 24], visible: true };
 const BOLL: IndicatorState = { name: 'BOLL', pane: 'main', calcParams: [20, 2], visible: true };
+const MA: IndicatorState = { name: 'MA', pane: 'main', calcParams: [5, 10, 30, 60], visible: true };
 
 const save = () => screen.getByRole('button', { name: 'Save' });
 
@@ -199,5 +200,46 @@ describe('IndicatorSettings', () => {
     render(<IndicatorSettings state={{ name: 'VWAP', pane: 'main', calcParams: [], visible: true }} onSave={() => {}} onClose={() => {}} />);
     expect(screen.getByText(/no parameters/i)).toBeInTheDocument();
     expect(save()).toBeEnabled();
+  });
+
+  describe('periods that can be added and removed (MA, EMA)', () => {
+    it('removing periods down to one line saves just that period; the kept line keeps its color', async () => {
+      const onSave = vi.fn();
+      render(<IndicatorSettings state={MA} onSave={onSave} onClose={() => {}} />);
+      expect(shownName('MA4 color')).toBe('Orange');
+      for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole('button', { name: 'Remove MA1 period' }));
+      expect(screen.getByLabelText('MA1 period')).toHaveValue('60');
+      expect(screen.queryByLabelText('MA2 period')).toBeNull();
+      expect(shownName('MA1 color')).toBe('Orange');
+      // The last period cannot be removed.
+      expect(screen.queryByRole('button', { name: 'Remove MA1 period' })).toBeNull();
+      await userEvent.click(save());
+      expect(onSave).toHaveBeenCalledWith({ name: 'MA', pane: 'main', calcParams: [60], visible: true, lineColors: ['palette:3'] });
+    });
+
+    it('Add period appends an unused default with its palette color, up to six lines', async () => {
+      const onSave = vi.fn();
+      render(<IndicatorSettings state={{ ...MA, calcParams: [50] }} onSave={onSave} onClose={() => {}} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Add period' }));
+      expect(screen.getByLabelText('MA2 period')).toHaveValue('5');
+      expect(shownName('MA2 color')).toBe('Violet');
+      for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole('button', { name: 'Add period' }));
+      expect(screen.getByLabelText('MA6 period')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add period' })).toBeDisabled();
+      await userEvent.click(save());
+      expect(onSave.mock.calls[0]![0]).toEqual({ name: 'MA', pane: 'main', calcParams: [50, 5, 10, 30, 60, 120], visible: true });
+    });
+
+    it('Reset brings back the default periods; indicators with fixed params have no Add period', async () => {
+      render(<IndicatorSettings state={{ ...MA, calcParams: [50] }} onSave={() => {}} onClose={() => {}} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(screen.getByLabelText('MA4 period')).toHaveValue('60');
+    });
+
+    it('a fixed-params indicator (RSI) offers no Add period or remove buttons', () => {
+      render(<IndicatorSettings state={RSI} onSave={() => {}} onClose={() => {}} />);
+      expect(screen.queryByRole('button', { name: 'Add period' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
+    });
   });
 });
