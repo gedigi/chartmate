@@ -54,6 +54,48 @@ export function vwap(bars: VwapBar[], dayKey: (ts: number) => number): Array<{ v
 }
 
 /**
+ * Running sums over a sliding time window: for each bar, the bars whose timestamp is within `windowMs` before it (the
+ * bar itself included), i.e. `timestamp > bar.timestamp - windowMs`. Bars must be in time order.
+ */
+function slidingSums<B extends { timestamp: number }>(bars: B[], windowMs: number, add: (b: B, sign: 1 | -1) => void, read: () => void): void {
+  let start = 0;
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i]!;
+    add(b, 1);
+    while (start < i && bars[start]!.timestamp <= b.timestamp - windowMs) add(bars[start++]!, -1);
+    read();
+  }
+}
+
+/**
+ * Rolling VWAP over the last `windowMs` (e.g. 30 days): Σ(typical·volume) / Σ(volume) of the bars in the window,
+ * typical = (h+l+c)/3, across sessions. Null while the window holds no volume.
+ */
+export function rollingVwap(bars: VwapBar[], windowMs: number): Array<{ vwap: number | null }> {
+  const out: Array<{ vwap: number | null }> = [];
+  let pv = 0;
+  let vol = 0;
+  slidingSums(bars, windowMs, (b, sign) => {
+    const v = b.volume ?? 0;
+    pv += sign * ((b.high + b.low + b.close) / 3) * v;
+    vol += sign * v;
+  }, () => { out.push({ vwap: vol > 0 ? pv / vol : null }); });
+  return out;
+}
+
+/** Rolling TWAP over the last `windowMs`: the mean of the bars' (o+h+l+c)/4 in the window, across sessions. */
+export function rollingTwap(bars: TwapBar[], windowMs: number): Array<{ twap: number | null }> {
+  const out: Array<{ twap: number | null }> = [];
+  let sum = 0;
+  let n = 0;
+  slidingSums(bars, windowMs, (b, sign) => {
+    sum += sign * ((b.open + b.high + b.low + b.close) / 4);
+    n += sign;
+  }, () => { out.push({ twap: n > 0 ? sum / n : null }); });
+  return out;
+}
+
+/**
  * Average True Range with Wilder smoothing.
  * TR = max(h−l, |h−prevC|, |l−prevC|) (first bar: h−l). The first ATR (at index period−1) is the mean of
  * the first `period` TRs; then ATR = (prevATR·(period−1) + TR) / period.

@@ -15,7 +15,7 @@ describe('IndicatorPicker', () => {
     expect(within(dialog).getByRole('heading', { name: 'Oscillators' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveFocus();
     expect(within(dialog).getByRole('button', { name: /Moving average \(SMA\)/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /VWAP \(session, intraday\)/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /VWAP \(by session or rolling days\)/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /Average true range/ })).toBeInTheDocument();
   });
 

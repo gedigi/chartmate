@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { atr, nyDayKey, twap, utcDayKey, vwap } from '../../src/chart/indicators/calc';
+import { atr, nyDayKey, rollingTwap, rollingVwap, twap, utcDayKey, vwap } from '../../src/chart/indicators/calc';
+
+describe('rolling VWAP / TWAP (a window of N days)', () => {
+  const DAY = 86_400_000;
+  // One bar per day; a 2-day window holds the bar itself and the one before it.
+  const bars = [
+    { timestamp: 0, open: 10, high: 10, low: 10, close: 10, volume: 1 },
+    { timestamp: DAY, open: 20, high: 20, low: 20, close: 20, volume: 3 },
+    { timestamp: 2 * DAY, open: 40, high: 40, low: 40, close: 40, volume: 1 },
+    { timestamp: 3 * DAY, open: 30, high: 30, low: 30, close: 30, volume: 0 },
+  ];
+
+  it('rollingVwap: volume-weighted typical price of the bars within the last window, sliding bar by bar', () => {
+    expect(rollingVwap(bars, 2 * DAY).map((r) => r.vwap)).toEqual([10, 17.5, 25, 40]);
+  });
+
+  it('rollingTwap: the plain mean of the bars\' (o+h+l+c)/4 within the window, volume ignored', () => {
+    expect(rollingTwap(bars, 2 * DAY).map((r) => r.twap)).toEqual([10, 15, 30, 35]);
+  });
+
+  it('a window wider than the data averages everything so far; no bars give []', () => {
+    expect(rollingTwap(bars, 30 * DAY).at(-1)!.twap).toBe(25);
+    expect(rollingVwap([], DAY)).toEqual([]);
+  });
+
+  it('null while the window holds no volume', () => {
+    expect(rollingVwap([{ timestamp: 0, high: 1, low: 1, close: 1, volume: 0 }], DAY)).toEqual([{ vwap: null }]);
+  });
+});
 
 describe('twap', () => {
   const day = (ts: number) => (ts < 2 ? 1 : 2);

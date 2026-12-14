@@ -206,6 +206,8 @@ export function effectiveLevels(s: { name: string; levels?: readonly number[]; s
 
 /** Short chip label: `RSI(6, 12, 24)`, or just the name when there are no params. */
 export function indicatorLabel(s: { name: string; calcParams: readonly number[] }): string {
+  const custom = catalogEntry(s.name)?.chipLabel;
+  if (custom) return custom(s.calcParams);
   return s.calcParams.length > 0 ? `${s.name}(${s.calcParams.join(', ')})` : s.name;
 }
 

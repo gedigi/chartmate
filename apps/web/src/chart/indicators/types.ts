@@ -36,6 +36,8 @@ export interface CatalogEntry {
    * other counts are named after the indicator (`MA3 period`, line `MA3`). At most `max` (the palette has 6 slots).
    */
   variableParams?: { min: number; max: number };
+  /** The chip's label for these params (default: `NAME(p1, p2)`), e.g. `VWAP 30d`. */
+  chipLabel?: (params: readonly number[]) => string;
   /** Optional longer explanation (picker / chip tooltip). */
   description?: string;
 }

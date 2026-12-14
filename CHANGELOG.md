@@ -9,6 +9,8 @@ app, the Docker image and the release tag share one version number.
 
 - New indicator: **TWAP** (time-weighted average price), on the price pane. It resets each session like VWAP and needs
   no volume.
+- VWAP and TWAP: a **Rolling days** setting. 0 keeps the session behavior; a number such as 30 makes a rolling 30-day
+  average on any timeframe ("VWAP 30d").
 - Fix: the watchlist keeps its scroll position. On a phone, picking a symbol and coming back to the watchlist no longer
   returns it to the top, and neither does a visit to Baskets.
 

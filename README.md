@@ -621,6 +621,10 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
 - **TWAP** (time-weighted average price) is the session average of each bar's (open + high + low + close) / 4,
   every bar counting equally: VWAP without the volume weighting, so it also works on symbols without volume. Its
   sessions reset exactly like VWAP's. It draws in its own palette color (pink), apart from VWAP's blue.
+- **Rolling days** (VWAP and TWAP settings): 0, the default, keeps the session behavior above. Any other number
+  makes it a rolling average over that many calendar days, on every timeframe and across sessions: 30 gives a 30-day
+  VWAP or TWAP, shown as "VWAP 30d" on its chip and in the legend. Each bar averages the loaded bars of the 30 days up
+  to it, so near the start of the loaded history the window holds fewer days (scroll back to load more).
 - **Events (stocks)**: earnings, dividends and splits appear as small lettered badges at the bottom of the price
   pane, on the bar each falls in (one badge per kind; different kinds on one bar stack up, earnings at the bottom):
   - **E** earnings, in the up color when the report beat the EPS estimate, the down color when it missed, the

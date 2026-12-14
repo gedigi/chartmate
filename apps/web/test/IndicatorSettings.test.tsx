@@ -196,8 +196,19 @@ describe('IndicatorSettings', () => {
     });
   });
 
-  it('an indicator with no params says so', () => {
-    render(<IndicatorSettings state={{ name: 'VWAP', pane: 'main', calcParams: [], visible: true }} onSave={() => {}} onClose={() => {}} />);
+  it('VWAP from an older layout (no params) shows its rolling days at 0 and saves them', async () => {
+    const onSave = vi.fn();
+    render(<IndicatorSettings state={{ name: 'VWAP', pane: 'main', calcParams: [], visible: true }} onSave={onSave} onClose={() => {}} />);
+    const days = screen.getByLabelText('Rolling days (0: each session)');
+    expect(days).toHaveValue('0');
+    await userEvent.clear(days);
+    await userEvent.type(days, '30');
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledWith({ name: 'VWAP', pane: 'main', calcParams: [30], visible: true });
+  });
+
+  it('an indicator with no params says so (every catalog one has some now: e.g. one saved by a newer version)', () => {
+    render(<IndicatorSettings state={{ name: 'NOPE', pane: 'sub', calcParams: [], visible: true }} onSave={() => {}} onClose={() => {}} />);
     expect(screen.getByText(/no parameters/i)).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });

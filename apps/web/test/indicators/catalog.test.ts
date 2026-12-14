@@ -20,7 +20,7 @@ describe('CATALOG', () => {
     expect(catalogEntry('MA')).toMatchObject({ label: 'Moving average (SMA)', pane: 'main', defaultParams: [5, 10, 30, 60] });
     expect(catalogEntry('SMA')).toMatchObject({ label: 'SMA (weighted, KLine)', pane: 'sub', defaultParams: [12, 2] });
     expect(catalogEntry('BOLL')).toMatchObject({ pane: 'main', defaultParams: [20, 2] });
-    expect(catalogEntry('VWAP')).toMatchObject({ label: 'VWAP (session, intraday)', pane: 'main', defaultParams: [] });
+    expect(catalogEntry('VWAP')).toMatchObject({ label: 'VWAP (by session or rolling days)', pane: 'main', defaultParams: [0], paramMin: [0] });
     expect(catalogEntry('VWAP')!.description).toMatch(/1D and longer/);
     expect(catalogEntry('ATR')).toMatchObject({ label: 'Average true range', pane: 'sub', defaultParams: [14] });
     expect(catalogEntry('RSI')).toMatchObject({ pane: 'sub', defaultParams: [6, 12, 24] });
@@ -220,11 +220,30 @@ describe('indicators with periods the user adds and removes (MA, EMA)', () => {
 });
 
 describe('TWAP', () => {
-  it('is a price-pane overlay listed right after VWAP, in its own palette slot (pink), without params', () => {
+  it('is a price-pane overlay listed right after VWAP, in its own palette slot (pink), with the rolling days param', () => {
     const e = catalogEntry('TWAP')!;
-    expect(e).toMatchObject({ label: 'TWAP (session, intraday)', pane: 'main', defaultParams: [], lines: ['TWAP'], lineSlots: [4] });
+    expect(e).toMatchObject({ label: 'TWAP (by session or rolling days)', pane: 'main', defaultParams: [0], lines: ['TWAP'], lineSlots: [4] });
     const names = CATALOG.map((c) => c.name);
     expect(names.indexOf('TWAP')).toBe(names.indexOf('VWAP') + 1);
     expect(defaultLineToken(0, 'TWAP')).toBe('palette:4');
+  });
+});
+
+describe('VWAP / TWAP rolling days', () => {
+  it('days are a whole number from 0 (by session) to 1000; older layouts without the param read as 0', () => {
+    for (const name of ['VWAP', 'TWAP']) {
+      expect(validateParam(name, 0, '0')).toBeNull();
+      expect(validateParam(name, 0, '30')).toBeNull();
+      expect(validateParam(name, 0, '-1')).toMatch(/≥ 0/);
+      expect(validateParam(name, 0, '2.5')).toMatch(/whole number/);
+      expect(migrateCalcParams(name, [])).toEqual([0]);
+    }
+  });
+
+  it('the chip says the window only when there is one: VWAP, VWAP 30d', () => {
+    expect(indicatorLabel({ name: 'VWAP', calcParams: [0] })).toBe('VWAP');
+    expect(indicatorLabel({ name: 'VWAP', calcParams: [] })).toBe('VWAP');
+    expect(indicatorLabel({ name: 'TWAP', calcParams: [30] })).toBe('TWAP 30d');
+    expect(indicatorLabel({ name: 'RSI', calcParams: [6, 12, 24] })).toBe('RSI(6, 12, 24)');
   });
 });
