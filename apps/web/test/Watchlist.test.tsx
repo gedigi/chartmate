@@ -42,6 +42,19 @@ const rows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-symb
 const order = () => rows().map((r) => r.getAttribute('data-symbol'));
 
 describe('Watchlist', () => {
+  it('keeps its scroll position when it is shown again (the phone\'s Chart tab and back, a visit to Baskets)', async () => {
+    setup(['stock:AAPL', 'crypto:BTC', 'stock:MSFT']);
+    const first = render(<Watchlist currentSymbol="stock:AAPL" onSelect={vi.fn()} />);
+    await screen.findByText('MSFT');
+    const panel = () => screen.getByTestId('watchlist');
+    panel().scrollTop = 240;
+    fireEvent.scroll(panel());
+    first.unmount();
+    render(<Watchlist currentSymbol="stock:MSFT" onSelect={vi.fn()} />);
+    await screen.findByText('MSFT');
+    expect(panel().scrollTop).toBe(240);
+  });
+
   it('renders rows with formatted price, colored change, basket name, highlight', async () => {
     setup(['stock:AAPL', 'crypto:BTC', 'basket:1']);
     render(<Watchlist currentSymbol="crypto:BTC" onSelect={vi.fn()} />);

@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- Fix: the watchlist keeps its scroll position. On a phone, picking a symbol and coming back to the watchlist no longer
+  returns it to the top, and neither does a visit to Baskets.
+
 ## [1.6.6] - 2026-12-12
 
 ### Everywhere
