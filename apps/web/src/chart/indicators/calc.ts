@@ -4,6 +4,30 @@ import { nyParts } from '@chartmate/shared';
 
 export interface VwapBar { timestamp: number; high: number; low: number; close: number; volume?: number }
 export interface AtrBar { high: number; low: number; close: number }
+export interface TwapBar { timestamp: number; open: number; high: number; low: number; close: number }
+
+/**
+ * Session TWAP: the running mean of each bar's average price (o+h+l+c)/4, every bar weighted equally (time, not
+ * volume), restarting whenever `dayKey(timestamp)` changes. Needs no volume, so it also works where volume is missing.
+ */
+export function twap(bars: TwapBar[], dayKey: (ts: number) => number): Array<{ twap: number | null }> {
+  const out: Array<{ twap: number | null }> = [];
+  let key: number | null = null;
+  let sum = 0;
+  let n = 0;
+  for (const b of bars) {
+    const k = dayKey(b.timestamp);
+    if (k !== key) {
+      key = k;
+      sum = 0;
+      n = 0;
+    }
+    sum += (b.open + b.high + b.low + b.close) / 4;
+    n++;
+    out.push({ twap: sum / n });
+  }
+  return out;
+}
 
 /**
  * Session VWAP: cumulative Σ(typical·volume) / Σ(volume) with typical = (h+l+c)/3, restarting whenever

@@ -54,6 +54,21 @@ describe('registerCustomIndicators', () => {
     expect(t.calc(bars, { calcParams: [], extendData: { assetClass: 'crypto', intraday: false } })).toEqual([{ vwap: 10 }, { vwap: 17.5 }, { vwap: 22 }]);
   });
 
+  it('registers TWAP on the price series; it resets like VWAP and needs no volume', () => {
+    registerCustomIndicators();
+    const t = registered('TWAP');
+    expect(t).toMatchObject({ series: 'price', calcParams: [], figures: [expect.objectContaining({ key: 'twap' })] });
+    // Same UTC date, different NY dates (as above); bar prices (o+h+l+c)/4 = 10 and 20, no volume at all.
+    const bars = [
+      { timestamp: Date.UTC(2024, 0, 11, 3), open: 10, high: 10, low: 10, close: 10 },
+      { timestamp: Date.UTC(2024, 0, 11, 5), open: 20, high: 20, low: 20, close: 20 },
+    ];
+    expect(t.calc(bars, { calcParams: [], extendData: { assetClass: 'stock' } })).toEqual([{ twap: 10 }, { twap: 20 }]);
+    expect(t.calc(bars, { calcParams: [], extendData: { assetClass: 'crypto' } })).toEqual([{ twap: 10 }, { twap: 15 }]);
+    expect(t.calc(bars, { calcParams: [], extendData: { assetClass: 'basket', utcDays: true } })).toEqual([{ twap: 10 }, { twap: 15 }]);
+    expect(t.calc(bars, { calcParams: [], extendData: { assetClass: 'stock', intraday: false } })).toEqual([{ twap: 10 }, { twap: 15 }]);
+  });
+
   it('ATR uses its first calc param as the period', () => {
     const t = registered('ATR');
     const bars = [{ high: 3, low: 1, close: 2 }, { high: 4, low: 2, close: 3 }];

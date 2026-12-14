@@ -148,7 +148,7 @@ Run just your test while you work:
 pnpm --filter @chartmate/web exec vitest run test/indicators/ppo.test.ts
 ```
 
-Shared helpers (`vwap`, `atr`, and the `nyDayKey` / `utcDayKey` session day keys) live in
+Shared helpers (`vwap`, `twap`, `atr`, and the `nyDayKey` / `utcDayKey` session day keys) live in
 `apps/web/src/chart/indicators/calc.ts`; the `ema` above is exported from `custom/ppo.ts`. Keep the module's
 top-level code free of side effects: indicators are bundled eagerly, so a module that throws while being
 imported stops the app from starting (a module with the wrong shape is only skipped, with a console warning).
@@ -229,8 +229,8 @@ Indicator code contains no colors. Each theme has a six-slot categorical palette
 | Hue (as the drawing color swatches name them) | gold | violet | cyan | orange | pink | blue |
 
 **Lines** pick a slot with `lineSlots`, as above. In its own pane, start at slot 0. On the price pane the lines
-share the candles with other overlays (MA uses slots 0-3, EMA and BOLL 0-2, BBI 0, VWAP 5), so the scaffold puts an
-overlay on slot 4. Lines of one indicator use distinct slots. The test pins them in both themes:
+share the candles with other overlays (MA and EMA use slots 0-3 by default and up to 0-5 with added periods, BOLL
+0-2, BBI 0, TWAP 4, VWAP 5), so the scaffold puts an overlay on slot 4, past the default moving averages. Lines of one indicator use distinct slots. The test pins them in both themes:
 
 <!-- snippet: apps/web/test/indicators/ppo.test.ts -->
 ```ts

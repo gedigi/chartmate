@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { atr, nyDayKey, utcDayKey, vwap } from '../../src/chart/indicators/calc';
+import { atr, nyDayKey, twap, utcDayKey, vwap } from '../../src/chart/indicators/calc';
+
+describe('twap', () => {
+  const day = (ts: number) => (ts < 2 ? 1 : 2);
+  const bars = [
+    { timestamp: 0, open: 9, high: 12, low: 8, close: 11 }, // bar price 10 → 10
+    { timestamp: 1, open: 11, high: 16, low: 10, close: 15 }, // bar price 13 → (10+13)/2 = 11.5
+    { timestamp: 2, open: 20, high: 22, low: 18, close: 20 }, // new session: 20
+    { timestamp: 3, open: 20, high: 26, low: 20, close: 26, volume: 0 }, // bar price 23 → (20+23)/2 = 21.5, volume ignored
+  ];
+
+  it('averages each bar\'s (open + high + low + close) / 4 over the session, with equal weight per bar', () => {
+    const out = twap(bars, day).map((r) => r.twap);
+    expect(out[0]).toBeCloseTo(10, 10);
+    expect(out[1]).toBeCloseTo(11.5, 10);
+    expect(out[2]).toBeCloseTo(20, 10);
+    expect(out[3]).toBeCloseTo(21.5, 10);
+  });
+
+  it('spans every bar with one session key, and returns [] for no bars', () => {
+    expect(twap(bars, () => 0).at(-1)!.twap).toBeCloseTo((10 + 13 + 20 + 23) / 4, 10);
+    expect(twap([], () => 0)).toEqual([]);
+  });
+});
 
 describe('vwap', () => {
   // dayKey: bars 0–2 on day 1, bars 3–5 on day 2.

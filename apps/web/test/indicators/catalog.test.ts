@@ -218,3 +218,13 @@ describe('indicators with periods the user adds and removes (MA, EMA)', () => {
     expect(nextPeriod('MA', [5, 10, 30, 60, 1000])).toBe(999);
   });
 });
+
+describe('TWAP', () => {
+  it('is a price-pane overlay listed right after VWAP, in its own palette slot (pink), without params', () => {
+    const e = catalogEntry('TWAP')!;
+    expect(e).toMatchObject({ label: 'TWAP (session, intraday)', pane: 'main', defaultParams: [], lines: ['TWAP'], lineSlots: [4] });
+    const names = CATALOG.map((c) => c.name);
+    expect(names.indexOf('TWAP')).toBe(names.indexOf('VWAP') + 1);
+    expect(defaultLineToken(0, 'TWAP')).toBe('palette:4');
+  });
+});

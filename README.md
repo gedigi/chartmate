@@ -565,8 +565,8 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
   opaque soft tone of the same hue, so growing green bars and red bars recovering toward zero are the bright ones;
   the legend shows histogram values in the readable up / down text colors. Parabolic SAR dots use the same up
   / down colors. Indicator lines take a per-theme categorical palette (six colors, none of them green or red);
-  VWAP uses its own slot (blue), apart from the moving averages and Bollinger Bands it shares the price pane
-  with. The Wyckoff overlay paints with the same palette: accumulation boxes, events and trend bars in the up
+  VWAP uses its own slot (blue) and TWAP another (pink), apart from the first moving averages and Bollinger Bands
+  they share the price pane with. The Wyckoff overlay paints with the same palette: accumulation boxes, events and trend bars in the up
   family, distribution in the down family, sideways ranges in a muted gray, plain pivots in the palette's
   gold; bars against the trend take the trend color's soft tone. Everything follows the theme toggle and your
   custom up / down colors.
@@ -618,6 +618,9 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
 - **VWAP** resets each session on intraday charts: at midnight New York time for stocks and stock-only baskets,
   at midnight UTC for crypto and for baskets holding crypto (whose intraday bars use the UTC grid). On 1D and
   longer timeframes it spans the whole loaded series.
+- **TWAP** (time-weighted average price) is the session average of each bar's (open + high + low + close) / 4,
+  every bar counting equally: VWAP without the volume weighting, so it also works on symbols without volume. Its
+  sessions reset exactly like VWAP's. It draws in its own palette color (pink), apart from VWAP's blue.
 - **Events (stocks)**: earnings, dividends and splits appear as small lettered badges at the bottom of the price
   pane, on the bar each falls in (one badge per kind; different kinds on one bar stack up, earnings at the bottom):
   - **E** earnings, in the up color when the report beat the EPS estimate, the down color when it missed, the

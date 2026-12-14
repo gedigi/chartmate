@@ -49,7 +49,7 @@ const BUILTIN: CatalogEntry[] = [
 ];
 
 /** Picker order; custom indicators not listed here go after the built-ins of their pane. */
-const ORDER = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP', 'BBI', 'VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'ATR', 'OBV', 'WR', 'DMI', 'ROC', 'MTM', 'TRIX', 'AO', 'SMA'];
+const ORDER = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP', 'TWAP', 'BBI', 'VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'ATR', 'OBV', 'WR', 'DMI', 'ROC', 'MTM', 'TRIX', 'AO', 'SMA'];
 
 function buildCatalog(): CatalogEntry[] {
   const byName = new Map<string, CatalogEntry>(BUILTIN.map((e) => [e.name, e]));
