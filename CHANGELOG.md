@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- Symbol search: the results open next to the field even when the page is scrolled, and above it near the bottom of
+  the window. In a basket with more than about 15 constituents, the search of the last rows showed nothing.
+
 ## [1.6.8] - 2026-12-15
 
 ### Everywhere

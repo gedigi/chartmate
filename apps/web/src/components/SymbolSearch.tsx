@@ -1,5 +1,5 @@
 import type { SymbolId, SymbolInfo } from '@chartmate/shared';
-import { useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type JSX, type KeyboardEvent } from 'react';
 import { api, errorMessage } from '../api/client';
 import { exchangeName } from '../exchanges';
 import { hasCommandModifier, isApplePlatform, isInPopup, isModalOpen } from '../keyboard';
@@ -40,6 +40,40 @@ function searchName(item: SymbolInfo): string {
   const name = item.name === item.ticker ? '' : item.name;
   const exchange = exchangeName(item.exchange);
   return exchange && name ? `${name} · ${exchange}` : name;
+}
+
+/** Gap between the field and its results, and the margin kept from the window's edge (px). */
+const GAP = 6;
+const EDGE = 8;
+const MAX_DROPDOWN = 440;
+/** Below this much room under the field, the results open above it when there is more room there. */
+const MIN_BELOW = 240;
+
+/** `top` (opening down) or `bottom` (opening up) and `left`, in window coordinates. */
+interface Placement { up: boolean; top: number; bottom: number; left: number; max: number }
+const DOWN: Placement = { up: false, top: 0, bottom: 0, left: 0, max: MAX_DROPDOWN };
+
+/** Where the results of a field at `rect` go in a window `viewportHeight` px tall. */
+export function placeDropdown(rect: Pick<DOMRect, 'top' | 'bottom' | 'left'>, viewportHeight: number): Placement {
+  const below = Math.floor(viewportHeight - rect.bottom - GAP - EDGE);
+  const above = Math.floor(rect.top - GAP - EDGE);
+  if (below < MIN_BELOW && above > below) {
+    return { up: true, top: 0, bottom: Math.round(viewportHeight - rect.top + GAP), left: Math.round(rect.left), max: Math.min(MAX_DROPDOWN, above) };
+  }
+  return { up: false, top: Math.round(rect.bottom + GAP), bottom: 0, left: Math.round(rect.left), max: Math.max(0, Math.min(MAX_DROPDOWN, below)) };
+}
+
+/** The new placement, or null when it equals the current one (no re-render). */
+function samePlacement(cur: Placement, next: Placement): Placement | null {
+  return cur.up === next.up && cur.top === next.top && cur.bottom === next.bottom && cur.left === next.left && cur.max === next.max
+    ? null : next;
+}
+
+function dropdownStyle(p: Placement): CSSProperties {
+  return ({
+    '--search-max': `${p.max}px`, '--search-left': `${p.left}px`,
+    ...(p.up ? { bottom: `${p.bottom}px` } : { top: `${p.top}px` }),
+  }) as unknown as CSSProperties;
 }
 
 export function SymbolSearch({ onSelect, placeholder = 'Search symbol…', filter, ariaLabel = 'Search symbol', disabled, shortcut }: SymbolSearchProps): JSX.Element {
@@ -100,6 +134,24 @@ export function SymbolSearch({ onSelect, placeholder = 'Search symbol…', filte
   const expanded = open && (state.loading || state.items !== null || state.error !== null);
   const listShown = expanded && items.length > 0;
 
+  // The results are fixed-positioned at the field's place on screen (measured, so a scrolled page such as a long basket
+  // cannot move them away); near the bottom of the window they open above it, never taller than the room they get.
+  const [place, setPlace] = useState<Placement>(DOWN);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const update = () => {
+      const input = inputRef.current;
+      if (input) setPlace((cur) => samePlacement(cur, placeDropdown(input.getBoundingClientRect(), window.innerHeight)) ?? cur);
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [expanded]);
+
   function choose(item: SymbolInfo) {
     onSelect(item.id);
     setQuery('');
@@ -158,7 +210,7 @@ export function SymbolSearch({ onSelect, placeholder = 'Search symbol…', filte
       />
       {shortcut && <kbd className="symbol-search-kbd" aria-hidden="true">{isApplePlatform() ? '⌘K' : 'Ctrl K'}</kbd>}
       {expanded && (
-        <div className="search-dropdown">
+        <div className={`search-dropdown${place.up ? ' search-dropdown-up' : ''}`} style={dropdownStyle(place)}>
           {state.loading && (
             <div className={`search-status${listShown ? ' search-status-subtle' : ''}`} aria-live="polite">Searching…</div>
           )}

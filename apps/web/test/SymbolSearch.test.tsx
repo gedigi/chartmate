@@ -33,6 +33,43 @@ describe('SymbolSearch', () => {
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  describe('where the results open', () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 100, right: 400, width: 300, height: bottom - top, x: 100, y: top, toJSON() {} }) as DOMRect;
+    const openAt = async (top: number, bottom: number) => {
+      vi.spyOn(api, 'search').mockResolvedValue(RESULTS);
+      Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+      render(<SymbolSearch onSelect={() => {}} />);
+      const input = screen.getByRole('combobox');
+      vi.spyOn(input, 'getBoundingClientRect').mockReturnValue(rect(top, bottom));
+      await userEvent.type(input, 'aa');
+      await screen.findAllByRole('option');
+      return screen.getByRole('listbox').closest('.search-dropdown') as HTMLElement;
+    };
+
+    it('below the field when there is room, as tall as the room allows', async () => {
+      const dropdown = await openAt(100, 136);
+      expect(dropdown).not.toHaveClass('search-dropdown-up');
+      // Placed from where the field is on screen, so a scrolled page (a long basket) cannot move it away.
+      expect(dropdown.style.top).toBe('142px'); // 136 + 6
+      expect(dropdown.style.getPropertyValue('--search-left')).toBe('100px');
+      expect(dropdown.style.getPropertyValue('--search-max')).toBe('440px');
+    });
+
+    it('above the field near the bottom of the window (a long basket: every row can still find its symbol)', async () => {
+      const dropdown = await openAt(820, 856);
+      expect(dropdown).toHaveClass('search-dropdown-up');
+      expect(dropdown.style.bottom).toBe('86px'); // 900 - 820 + 6
+      expect(dropdown.style.top).toBe('');
+      expect(dropdown.style.getPropertyValue('--search-max')).toBe('440px');
+    });
+
+    it('never taller than the room on the side it opens', async () => {
+      const dropdown = await openAt(500, 536);
+      expect(dropdown).not.toHaveClass('search-dropdown-up');
+      expect(dropdown.style.getPropertyValue('--search-max')).toBe('350px'); // 900 - 536 - 6 - 8
+    });
+  });
+
   describe('Cmd/Ctrl+K shortcut', () => {
     const setPlatform = (p: string) => Object.defineProperty(navigator, 'platform', { value: p, configurable: true });
     afterEach(() => setPlatform(''));

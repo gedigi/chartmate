@@ -399,14 +399,15 @@ kbd {
 .search-dropdown {
   position: fixed;
   z-index: 50;
-  margin-top: 6px;
+  left: var(--search-left, auto);
   width: 440px;
-  max-height: 440px;
+  max-height: var(--search-max, 440px);
   overflow: auto;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
 }
+/* `top` (or `bottom`, opened above the field) and --search-left are set inline from the field's place on screen. */
 .search-dropdown ul { list-style: none; margin: 0; padding: 6px; }
 .search-dropdown li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
 .search-dropdown li.active { background: var(--accent-soft); }
@@ -666,6 +667,6 @@ kbd {
 @media (max-width: 640px) {
   input:not([type='checkbox']):not([type='color']):not([type='range']), select, textarea { font-size: 16px; }
   /* Search results span the screen under the field. */
-  .search-dropdown { left: 8px; right: 8px; width: auto; max-height: min(60dvh, 440px); }
+  .search-dropdown { left: 8px; right: 8px; width: auto; max-height: min(60dvh, var(--search-max, 440px)); }
   .search-dropdown li { min-height: 44px; }
 }
