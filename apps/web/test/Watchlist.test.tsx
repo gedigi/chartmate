@@ -47,6 +47,7 @@ describe('Watchlist', () => {
     const first = render(<Watchlist currentSymbol="stock:AAPL" onSelect={vi.fn()} />);
     await screen.findByText('MSFT');
     const panel = () => screen.getByTestId('watchlist');
+    fireEvent.wheel(panel());
     panel().scrollTop = 240;
     fireEvent.scroll(panel());
     first.unmount();
@@ -870,9 +871,9 @@ describe('watchlistSparkWidth', () => {
 
 describe('Watchlist on a resized rail', () => {
   it('draws the sparklines at the width that fits the rail', async () => {
-    let observed: ResizeObserverCallback | null = null;
+    const observed: ResizeObserverCallback[] = [];
     vi.stubGlobal('ResizeObserver', class {
-      constructor(cb: ResizeObserverCallback) { observed = cb; }
+      constructor(cb: ResizeObserverCallback) { observed.push(cb); }
       observe() {}
       disconnect() {}
       unobserve() {}
@@ -881,7 +882,7 @@ describe('Watchlist on a resized rail', () => {
       setup(['stock:AAPL']);
       const { container } = render(<Watchlist currentSymbol="stock:AAPL" onSelect={() => {}} />);
       await waitFor(() => expect(container.querySelector('.wl-spark svg')).toHaveAttribute('width', '52'));
-      act(() => observed!([{ contentRect: { width: 2000 } } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+      act(() => { for (const cb of observed) cb([{ contentRect: { width: 2000 } } as unknown as ResizeObserverEntry], {} as ResizeObserver); });
       expect(container.querySelector('.wl-spark svg')).toHaveAttribute('width', '104');
     } finally {
       vi.unstubAllGlobals();

@@ -1,10 +1,11 @@
 import { MAX_SECTION_TITLE, MAX_WATCHLIST_SECTIONS, type Quote, type QuoteExt, type SymbolId, type SymbolInfo, type WatchlistSection } from '@chartmate/shared';
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type JSX, type KeyboardEvent } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type JSX, type KeyboardEvent } from 'react';
 import { api, ApiError, isPermanentError } from '../api/client';
 import { fmtChange } from '../format';
 import { publishQuotes } from '../state/quoteStore';
 import { retryDelayMs } from '../state/retry';
 import { useElementWidth } from '../state/useElementWidth';
+import { useKeptScroll, type ScrollMemory } from '../state/useKeptScroll';
 import { useWatchlist } from '../state/useWatchlist';
 import {
   deleteSection, dropEntry, insertSection, moveByKey, newSectionId, renameSection, setCollapsed, visibleRows, type WatchlistRow,
@@ -77,10 +78,10 @@ export function watchlistSparkWidth(railWidth: number): number {
 }
 
 /**
- * Where the watchlist was scrolled to. The panel is unmounted while it is not shown (the phone's Chart tab, the Baskets
- * page, a hidden sidebar) and starts at the top when mounted again: it goes back here instead (one watchlist per page).
+ * Where the user scrolled the watchlist to. The panel is unmounted while it is not shown (the phone's Chart tab, the
+ * Baskets page, a hidden sidebar) and goes back here when mounted again (one watchlist per page).
  */
-const savedScroll = { top: 0 };
+const savedScroll: ScrollMemory = { top: 0 };
 
 /**
  * Right-sidebar watchlist with live quotes, sparklines, add/remove, reordering and sections. Sections are header
@@ -108,13 +109,9 @@ function WatchlistPanel({ currentSymbol, onSelect }: WatchlistProps): JSX.Elemen
   const listRef = useRef<HTMLUListElement>(null);
   const [railRef, measuredSpark] = useElementWidth(watchlistSparkWidth);
   const sparkWidth = measuredSpark ?? SPARK_WIDTH;
-  const panelEl = useRef<HTMLElement | null>(null);
-  const panelRef = useCallback((el: HTMLElement | null) => { panelEl.current = el; railRef(el); }, [railRef]);
-  // Back to the saved scroll position once the rows are there (before paint: no jump from the top).
-  useLayoutEffect(() => {
-    const el = panelEl.current;
-    if (el && loaded && savedScroll.top > 0) el.scrollTop = savedScroll.top;
-  }, [loaded]);
+  // Stays where the user scrolled it: shown again, or after a click on a row loads a symbol (see useKeptScroll).
+  const keepScroll = useKeptScroll(savedScroll, loaded);
+  const panelRef = useCallback((el: HTMLElement | null) => { keepScroll(el); railRef(el); }, [keepScroll, railRef]);
   const hintId = useId();
   const sectionHintId = useId();
   const headerIdBase = useId();
@@ -527,7 +524,6 @@ function WatchlistPanel({ currentSymbol, onSelect }: WatchlistProps): JSX.Elemen
 
   return (
     <section className="watchlist" data-testid="watchlist" data-keyboard-owner="" aria-label="Watchlist" ref={panelRef}
-      onScroll={(e) => { savedScroll.top = e.currentTarget.scrollTop; }}
       style={{ '--wl-spark-w': `${sparkWidth}px` } as CSSProperties}>
       <div className="watchlist-head">
         <h2 className="panel-title">Watchlist</h2>

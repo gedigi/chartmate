@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- The watchlist stays where you scrolled it when you click a symbol, also in a full-screen window (the desktop app
+  on macOS could jump back to the top). Only your own scrolling moves it now.
+
 ## [1.6.7] - 2026-12-14
 
 ### Everywhere
