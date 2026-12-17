@@ -5,6 +5,13 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- Baskets on the watchlist open like folders: the chevron at the left of a basket's row lists its holdings under
+  it, largest allocation first, each with its allocation, last price and day change; click one to open its chart.
+  The basket row keeps its own price and change, shows how many holdings it has, and stays open or closed as you
+  left it.
+
 ## [1.6.9] - 2026-12-15
 
 ### Everywhere

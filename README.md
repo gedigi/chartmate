@@ -998,6 +998,12 @@ Editing an existing basket renames it, moves its start date (while it has a sing
 the latest version's. Earlier versions are never rewritten. A basket's chart is opened like any symbol: from the
 Baskets page, the symbol search or the watchlist.
 
+**Baskets on the watchlist.** A basket on the watchlist is one row with its own price and day change, like any
+symbol, and its number of holdings. The chevron at its left opens it like a folder: its holdings are listed under it,
+largest allocation first, each with its allocation (the weights of the version in effect today), last price and day
+change; clicking one opens its chart. Holdings are not watchlist entries of their own (they cannot be dragged or
+removed); a basket opens closed, and stays open or closed as you left it on this device.
+
 - A basket has one or more **versions**; each has weights and an `effective from` calendar date.
   A version applies from 00:00 UTC of that date on daily and longer timeframes, and on intraday charts of
   baskets holding crypto. On intraday charts and live quotes of a **stock-only** basket it applies from the

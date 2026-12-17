@@ -82,6 +82,29 @@ export function normalizeWeights(w: Record<string, number>): Record<string, numb
   return out;
 }
 
+const tickerOf = (id: SymbolId): string => id.slice(id.indexOf(':') + 1);
+
+/** A basket holding and its share of the version's weights, in percent. */
+export interface BasketHolding { id: SymbolId; pct: number }
+
+/**
+ * The holdings of the basket version in effect at `now` (the last one whose `effectiveFrom` has started, UTC; the first
+ * one when none has yet), largest allocation first (ties by ticker). Allocations are the version's weights as
+ * percentages of their sum.
+ */
+export function basketHoldings(versions: readonly BasketVersion[], now: number = Date.now()): BasketHolding[] {
+  if (versions.length === 0) return [];
+  const today = utcDateString(now);
+  const sorted = [...versions].sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? -1 : a.effectiveFrom > b.effectiveFrom ? 1 : 0));
+  const current = sorted.filter((v) => v.effectiveFrom <= today).at(-1) ?? sorted[0]!;
+  const entries = Object.entries(current.weights).filter(([, w]) => Number.isFinite(w) && w > 0);
+  const sum = entries.reduce((a, [, w]) => a + w, 0);
+  if (!(sum > 0)) return [];
+  return entries
+    .map(([id, w]) => ({ id: id as SymbolId, pct: (w / sum) * 100 }))
+    .sort((a, b) => b.pct - a.pct || tickerOf(a.id).localeCompare(tickerOf(b.id)) || a.id.localeCompare(b.id));
+}
+
 export type DailySeries = Record<SymbolId, Bar[]>;
 export interface VersionUnits { effectiveTs: number; units: Record<SymbolId, number>; levelAtStart: number }
 export interface UnitsResult { versions: VersionUnits[]; startTs: number; notices: string[] }

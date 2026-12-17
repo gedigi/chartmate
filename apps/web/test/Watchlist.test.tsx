@@ -889,3 +889,87 @@ describe('Watchlist on a resized rail', () => {
     }
   });
 });
+
+describe('Watchlist: a basket opens like a folder', () => {
+  const BASKET = {
+    id: '1', name: 'My Basket', baseValue: 100, createdAt: 1, updatedAt: 1,
+    versions: [{ effectiveFrom: '2024-01-02', weights: { 'stock:MSFT': 0.25, 'stock:AAPL': 0.6, 'crypto:BTC': 0.15 } }],
+  };
+  const toggle = () => screen.getByRole('button', { name: /holdings of My Basket/ });
+  const holdings = () => Array.from(document.querySelectorAll<HTMLElement>('[data-holding]'));
+
+  beforeEach(() => {
+    setup(['stock:SPY', 'basket:1', 'crypto:ETH']);
+    vi.spyOn(api.baskets, 'get').mockResolvedValue(BASKET);
+  });
+
+  it('stays one row, closed, with its own price and its number of holdings', async () => {
+    render(<Watchlist currentSymbol="stock:SPY" onSelect={vi.fn()} />);
+    expect(await screen.findByText('3 holdings')).toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle()).toHaveAccessibleName('Show holdings of My Basket');
+    expect(holdings()).toHaveLength(0);
+    expect(order()).toEqual(['stock:SPY', 'basket:1', 'crypto:ETH']);
+  });
+
+  it('opens to its holdings under it, largest allocation first, each with allocation, price and day change', async () => {
+    render(<Watchlist currentSymbol="stock:SPY" onSelect={vi.fn()} />);
+    await screen.findByText('3 holdings');
+    await userEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle()).toHaveAccessibleName('Hide holdings of My Basket');
+    await waitFor(() => expect(holdings()).toHaveLength(3));
+    expect(holdings().map((h) => h.dataset.holding)).toEqual(['stock:AAPL', 'stock:MSFT', 'crypto:BTC']);
+    // Right under the basket row, before the next watchlist row.
+    const list = Array.from(document.querySelectorAll('.watchlist-list > li'));
+    const basketAt = list.findIndex((li) => li.querySelector('[data-symbol="basket:1"]'));
+    expect(list[basketAt + 1]!.querySelector('[data-holding="stock:AAPL"]')).not.toBeNull();
+    expect(list[basketAt + 4]!.querySelector('[data-symbol="crypto:ETH"]')).not.toBeNull();
+    await waitFor(() => expect(holdings()[0]).toHaveTextContent('1,234.50'));
+    const aapl = holdings()[0]!;
+    expect(aapl).toHaveTextContent('AAPL');
+    expect(aapl).toHaveTextContent('60.0%');
+    expect(within(aapl).getByText('+1.23%')).toHaveClass('up');
+    expect(holdings()[2]).toHaveTextContent('15.0%');
+    expect(within(holdings()[2]!).getByText('-2.00%')).toHaveClass('down');
+    // Holdings are polled with the watchlist.
+    await waitFor(() => expect(quotes.mock.calls.at(-1)![0]).toEqual(expect.arrayContaining(['stock:AAPL', 'stock:MSFT', 'crypto:BTC'])));
+  });
+
+  it('a holding opens its chart; it cannot be removed or dragged on its own', async () => {
+    const onSelect = vi.fn();
+    render(<Watchlist currentSymbol="stock:SPY" onSelect={onSelect} />);
+    await screen.findByText('3 holdings');
+    await userEvent.click(toggle());
+    await waitFor(() => expect(holdings()).toHaveLength(3));
+    await userEvent.click(holdings()[1]!);
+    expect(onSelect).toHaveBeenCalledWith('stock:MSFT');
+    fireEvent.keyDown(holdings()[0]!, { key: 'Enter' });
+    expect(onSelect).toHaveBeenLastCalledWith('stock:AAPL');
+    const li = holdings()[0]!.closest('li')!;
+    expect(li).not.toHaveAttribute('draggable', 'true');
+    expect(within(li).queryByRole('button', { name: /Remove/ })).toBeNull();
+    // The watchlist itself is unchanged: nothing saved.
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('remembers which baskets are open (closed by default)', async () => {
+    const first = render(<Watchlist currentSymbol="stock:SPY" onSelect={vi.fn()} />);
+    await screen.findByText('3 holdings');
+    await userEvent.click(toggle());
+    first.unmount();
+    render(<Watchlist currentSymbol="stock:SPY" onSelect={vi.fn()} />);
+    await waitFor(() => expect(holdings()).toHaveLength(3));
+    await userEvent.click(toggle());
+    expect(holdings()).toHaveLength(0);
+  });
+
+  it('the open holding is marked like the open symbol', async () => {
+    render(<Watchlist currentSymbol="stock:MSFT" onSelect={vi.fn()} />);
+    await screen.findByText('3 holdings');
+    await userEvent.click(toggle());
+    await waitFor(() => expect(holdings()).toHaveLength(3));
+    expect(holdings()[1]).toHaveAttribute('aria-current', 'true');
+    expect(holdings()[0]).not.toHaveAttribute('aria-current');
+  });
+});

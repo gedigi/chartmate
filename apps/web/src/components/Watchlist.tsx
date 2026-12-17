@@ -1,8 +1,10 @@
-import { MAX_SECTION_TITLE, MAX_WATCHLIST_SECTIONS, type Quote, type QuoteExt, type SymbolId, type SymbolInfo, type WatchlistSection } from '@chartmate/shared';
-import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type JSX, type KeyboardEvent } from 'react';
+import { basketHoldings, MAX_SECTION_TITLE, MAX_WATCHLIST_SECTIONS, type BasketHolding, type Quote, type QuoteExt, type SymbolId, type SymbolInfo, type WatchlistSection } from '@chartmate/shared';
+import { Fragment, memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type JSX, type KeyboardEvent } from 'react';
 import { api, ApiError, isPermanentError } from '../api/client';
 import { fmtChange } from '../format';
 import { publishQuotes } from '../state/quoteStore';
+import { readStored, writeStored } from '../state/storage';
+import { onBasketChanged } from '../state/useBaskets';
 import { retryDelayMs } from '../state/retry';
 import { useElementWidth } from '../state/useElementWidth';
 import { useKeptScroll, type ScrollMemory } from '../state/useKeptScroll';
@@ -55,6 +57,20 @@ function ExtLine({ ext, precision }: { ext: QuoteExt; precision: number }): JSX.
 function fallbackTicker(id: SymbolId): string {
   return id.slice(id.indexOf(':') + 1);
 }
+
+/** Baskets shown open on the watchlist (their holdings listed under them): a per-device UI preference. */
+const OPEN_BASKETS_KEY = 'watchlist.openBaskets';
+
+function readOpenBaskets(): ReadonlySet<string> {
+  try {
+    const v: unknown = JSON.parse(readStored(OPEN_BASKETS_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+const fmtAllocation = (pct: number): string => `${pct.toFixed(1)}%`;
 
 /** Focus target that survives a re-render: a symbol row or a section header toggle. */
 type FocusKey = { kind: 'symbol' | 'section'; id: string };
@@ -116,10 +132,42 @@ function WatchlistPanel({ currentSymbol, onSelect }: WatchlistProps): JSX.Elemen
   const sectionHintId = useId();
   const headerIdBase = useId();
 
-  const key = ids.join(',');
-  const setKey = ids.slice().sort().join(',');
   const rows = visibleRows(entries);
   const sectionCount = entries.length - ids.length;
+
+  // A basket opens like a folder: its holdings (the version in effect, largest allocation first) listed under its row.
+  // They are loaded for every basket on the list (the closed row shows how many), again when the basket is edited.
+  const [openBaskets, setOpenBaskets] = useState<ReadonlySet<string>>(readOpenBaskets);
+  const [holdings, setHoldings] = useState<Record<string, BasketHolding[]>>({});
+  const basketKey = ids.filter((id) => id.startsWith('basket:')).join(',');
+  const holdingsRequested = useRef(new Set<string>());
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    const listed = basketKey === '' ? [] : basketKey.split(',');
+    const load = (id: string) => {
+      holdingsRequested.current.add(id);
+      api.baskets.get(id.slice('basket:'.length)).then(
+        (b) => { if (alive.current) setHoldings((cur) => ({ ...cur, [id]: basketHoldings(b.versions) })); },
+        () => { holdingsRequested.current.delete(id); }, // tried again when the list changes
+      );
+    };
+    for (const id of listed) if (!holdingsRequested.current.has(id)) load(id);
+    return onBasketChanged((uuid) => { if (listed.includes(`basket:${uuid}`)) load(`basket:${uuid}`); });
+  }, [basketKey]);
+  const toggleBasket = useCallback((id: SymbolId) => {
+    setOpenBaskets((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      writeStored(OPEN_BASKETS_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  }, []);
+  /** The holdings shown (open baskets on the list): their names and quotes load and poll with the list's own. */
+  const holdingIds = [...new Set(ids.flatMap((id) => (openBaskets.has(id) ? (holdings[id] ?? []).map((h) => h.id) : [])))];
+  const shown = [...new Set([...ids, ...holdingIds])];
+  const key = shown.join(',');
+  const setKey = shown.slice().sort().join(',');
 
   // Symbol info (names, price precision), cached per id; failures are retried with backoff, except permanent ones
   // (e.g. 404: a deleted basket or an unknown symbol), which keep the fallback label.
@@ -467,14 +515,28 @@ function WatchlistPanel({ currentSymbol, onSelect }: WatchlistProps): JSX.Elemen
     // 30-day closing range: the sparkline's daily closes and the live price.
     const range = q && spark.length > 1 ? { lo: Math.min(q.price, ...spark), hi: Math.max(q.price, ...spark) } : null;
     // Second line when there is no pre / post price: the full name (a basket's name is already its label).
-    const name = info && info.assetClass !== 'basket' && info.name !== info.ticker ? info.name : info?.assetClass === 'basket' ? 'Basket' : null;
+    const held = id.startsWith('basket:') && !gone ? holdings[id] : undefined;
+    const open = held !== undefined && held.length > 0 && openBaskets.has(id);
+    const name = info && info.assetClass !== 'basket' && info.name !== info.ticker ? info.name
+      : held ? `${held.length} ${held.length === 1 ? 'holding' : 'holdings'}` : info?.assetClass === 'basket' ? 'Basket' : null;
     const classes = ['watchlist-row'];
     if (row.sectionId !== null) classes.push('in-section');
     if (id === currentSymbol) classes.push('current');
     if (gone) classes.push('deleted');
+    if (open) classes.push('open');
     dragClasses(row, classes);
     return (
-      <li key={id} className={classes.join(' ')} {...dragProps(row)}>
+      <Fragment key={id}>
+      <li className={classes.join(' ')} {...dragProps(row)}>
+        {held && held.length > 0 && (
+          <button type="button" className="wl-toggle" aria-expanded={open}
+            aria-label={`${open ? 'Hide' : 'Show'} holdings of ${label}`} title={open ? 'Hide holdings' : 'Show holdings'}
+            onClick={(e) => { e.stopPropagation(); toggleBasket(id); }}>
+            <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d={open ? 'M3.5 5.5 7 9l3.5-3.5' : 'M5.5 3.5 9 7l-3.5 3.5'} />
+            </svg>
+          </button>
+        )}
         <div
           className="wl-select"
           data-symbol={id}
@@ -518,6 +580,36 @@ function WatchlistPanel({ currentSymbol, onSelect }: WatchlistProps): JSX.Elemen
         >
           ×
         </button>
+      </li>
+      {open && held.map((h) => renderHolding(h, row))}
+      </Fragment>
+    );
+  }
+
+  /** A holding of an open basket: indented, one line (ticker, allocation, price, day change); opens its chart. */
+  function renderHolding(h: BasketHolding, parent: WatchlistRow) {
+    const info = infos[h.id];
+    const q = quotes[h.id];
+    const chg = q?.changePct == null ? null : fmtChange(q.changePct);
+    const ticker = info?.ticker ?? fallbackTicker(h.id);
+    const current = h.id === currentSymbol;
+    return (
+      <li key={`${parent.entry.id}>${h.id}`} className={`watchlist-row wl-holding${current ? ' current' : ''}`}>
+        <div
+          className="wl-select"
+          data-holding={h.id}
+          role="button"
+          tabIndex={0}
+          aria-current={current ? 'true' : undefined}
+          onFocus={() => setActiveSection(parent.sectionId)}
+          onClick={() => onSelect(h.id)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(h.id); } }}
+        >
+          <span className="wl-symbol" title={info?.name}>{ticker}</span>
+          <span className="wl-alloc" title="Allocation in the basket">{fmtAllocation(h.pct)}</span>
+          <span className="wl-price">{q && info ? fmtPrice(q.price, info.pricePrecision) : '—'}</span>
+          <span className={`wl-change ${chg?.dir ?? ''}`}>{chg ? chg.text : '—'}</span>
+        </div>
       </li>
     );
   }
