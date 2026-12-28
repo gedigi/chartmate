@@ -3,7 +3,12 @@
 What changed in each release of Chartmate. Versions follow [semantic versioning](https://semver.org); the desktop
 app, the Docker image and the release tag share one version number.
 
-## Unreleased
+## [1.7.1] - 2026-12-28
+
+### Everywhere
+
+- Dependencies: hono 4.13.28 (a low advisory in a library the Yahoo Finance client bundles for a feature Chartmate
+  does not use).
 
 ## [1.7.0] - 2026-12-17
 
