@@ -5,6 +5,11 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- New indicator: **Donchian channels**, on the price pane: the highest high and lowest low of the last N bars (20 by
+  default) and their midpoint.
+
 ## [1.7.1] - 2026-12-28
 
 ### Everywhere

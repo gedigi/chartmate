@@ -566,7 +566,8 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
   the legend shows histogram values in the readable up / down text colors. Parabolic SAR dots use the same up
   / down colors. Indicator lines take a per-theme categorical palette (six colors, none of them green or red);
   VWAP uses its own slot (blue) and TWAP another (pink), apart from the first moving averages and Bollinger Bands
-  they share the price pane with. The Wyckoff overlay paints with the same palette: accumulation boxes, events and trend bars in the up
+  they share the price pane with; Donchian channels draw orange and pink bands around a gold midline, so they stay
+  apart from Bollinger's violet and cyan bands. The Wyckoff overlay paints with the same palette: accumulation boxes, events and trend bars in the up
   family, distribution in the down family, sideways ranges in a muted gray, plain pivots in the palette's
   gold; bars against the trend take the trend color's soft tone. Everything follows the theme toggle and your
   custom up / down colors.
@@ -621,6 +622,9 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
 - **TWAP** (time-weighted average price) is the session average of each bar's (open + high + low + close) / 4,
   every bar counting equally: VWAP without the volume weighting, so it also works on symbols without volume. Its
   sessions reset exactly like VWAP's. It draws in its own palette color (pink), apart from VWAP's blue.
+- **Donchian channels** (DC) draw the highest high and the lowest low of the last N bars (the current bar
+  included; 20 by default, set in its settings) and the midpoint between them, on the price pane. Nothing is drawn
+  until there are N bars.
 - **Rolling days** (VWAP and TWAP settings): 0, the default, keeps the session behavior above. Any other number
   makes it a rolling average over that many calendar days, on every timeframe and across sessions: 30 gives a 30-day
   VWAP or TWAP, shown as "VWAP 30d" on its chip and in the legend. Each bar averages the loaded bars of the 30 days up
