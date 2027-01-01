@@ -645,6 +645,47 @@ Keyboard shortcuts, hover tooltips and right-clicks need a keyboard or a mouse; 
 - **Your own**: an indicator is one file; see [Custom indicators](#custom-indicators) and
   [CONTRIBUTING.md](CONTRIBUTING.md#add-an-indicator).
 
+### Strategies
+
+A strategy is a set of trading rules tested on the chart's own history: its trades are drawn on the price pane and a
+results panel under the chart says how it would have done. Add one from the **Strategies** group of the indicator
+picker; it gets a chip like an indicator (hide, settings, remove), counts against the indicator limit and is saved
+and synced with the layout.
+
+- **On the chart**: an up arrow under the bar of a long entry, a down arrow over a short one, a ring at the exit, a
+  dashed line from entry to exit (up color for a winner, down for a loser) and the stop as a stepped dashed line
+  while a trade is open. The legend shows the strategy, its direction and the stop at the crosshair.
+- **Results panel**: one line per visible strategy (trades, total return, max drawdown); click it for the tested
+  range, total return against buying and holding over the same bars, max drawdown, win rate, average win and loss,
+  profit factor, time in the market, an equity curve and the trade list (newest first; click a trade to scroll the
+  chart to it). On a phone the panel takes at most a little over a quarter of the chart's height and scrolls.
+- **How it is tested**: signals use closed bars only and fill at the next bar's open; a stop fills when a bar's low
+  (high, for a short) reaches it, or at the open when the bar gaps through it. One position at a time, fully
+  invested, no leverage; the fee (0.1% per side by default, set in the settings) is charged on entry and exit. A trade
+  still open at the last bar is marked at the last close. The test covers the bars the chart has loaded (for 4h stock
+  charts about two years of free hourly data; crypto goes further), so scrolling back loads more and updates the
+  results. Past results on one symbol are not a forecast.
+- **Settings**: each strategy's own parameters, **Direction** (long only, short only, or long and short; an opposite
+  signal then reverses the position) and **Fee per side (%)** (0 is allowed).
+- **The strategies**:
+  - **Trend breakout**: Donchian breakouts in the direction of two moving averages. Long when the close is above the
+    SMA 200, the EMA 50 is above the SMA 200 and higher than 5 bars ago, the upper band of the 20-bar channel has not
+    risen for the last 5 bars (a base), and the close breaks above the previous bar's upper band. A breakout more than
+    2 ATR (14) above the EMA is not chased: a bar within the next 5 that trades back to the broken level and closes
+    above it triggers instead. The stop starts at the channel midline (on a retest, the retest bar's low if lower; the
+    trade is skipped when the stop is more than 3 ATR away) and trails the midline while the close is above it. Shorts
+    mirror. Every number is a setting.
+  - **Donchian breakout**: the classic trend-following breakout. Long on a close above the previous 20-bar high,
+    exit on a close below the previous 10-bar low, stop 2 ATR (20) under the entry signal's close. Shorts mirror.
+  - **Moving average crossover**: long when the 50 SMA crosses above the 200 SMA, out when it crosses back. Long only
+    by default.
+  - **RSI 2 pullback**: long when RSI 2 is below 10 while the close is above the SMA 200, out on a close above the
+    SMA 5 (shorts: RSI above 90 under the SMA). Long only by default; best known on stock indexes.
+  - **Bollinger band reversion**: long on a close below the lower band (20, 2), out when the close gets back to the
+    middle band (shorts mirror above the upper band). Long only by default; suits ranges, trends run it over.
+- **Your own**: a strategy is one file in `apps/web/src/chart/strategies/list/` (see
+  [CONTRIBUTING.md](CONTRIBUTING.md#add-a-strategy)).
+
 ### Drawings
 
 - **Drawing tools** (toolbar on the left of the chart): trend line, ray, extended line, horizontal line,

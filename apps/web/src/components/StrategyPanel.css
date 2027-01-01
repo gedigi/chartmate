@@ -1,0 +1,55 @@
+/* Strategy results, under the chart: one block per strategy (a one-line summary that expands). */
+.strategy-panel {
+  flex-shrink: 0; max-height: 40%; overflow: auto; border-top: 1px solid var(--border); background: var(--bg);
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.strategy-block + .strategy-block { border-top: 1px solid var(--border); }
+.strategy-summary {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 30px; padding: 4px 12px;
+  border: none; border-radius: 0; background: none; box-shadow: none; color: var(--text); font-weight: 400; text-align: left;
+  white-space: nowrap; overflow: hidden;
+}
+.strategy-summary:hover { background: var(--bg-hover); }
+.strategy-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.strategy-caret { flex: none; color: var(--text-muted); transition: transform 120ms ease; }
+.strategy-block[data-expanded='true'] .strategy-caret { transform: rotate(90deg); }
+.strategy-name { font-weight: 600; }
+.strategy-fact { color: var(--text); }
+.strategy-fact-label { color: var(--text-muted); }
+.strategy-body { padding: 2px 12px 10px 36px; }
+.strategy-range { margin: 0 0 8px; color: var(--text-muted); }
+.strategy-overview { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; margin-bottom: 10px; }
+.strategy-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(120px, auto)); gap: 6px 28px; margin: 0;
+}
+.strategy-stat { display: flex; flex-direction: column; gap: 1px; }
+.strategy-stat dt { color: var(--text-muted); font-size: 11px; }
+.strategy-stat dd { margin: 0; font-size: 13px; font-weight: 600; }
+.strategy-equity { display: flex; flex-direction: column; gap: 3px; }
+.strategy-equity-label { color: var(--text-muted); font-size: 11px; }
+.strategy-panel .up { color: var(--up-fg); }
+.strategy-panel .down { color: var(--down-fg); }
+.strategy-trades { max-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.strategy-trades table { width: 100%; border-collapse: collapse; }
+.strategy-trades th {
+  position: sticky; top: 0; padding: 5px 10px; background: var(--bg-raised); color: var(--text-muted);
+  font-size: 11px; font-weight: 500; text-align: left; white-space: nowrap;
+}
+.strategy-trades td { padding: 4px 10px; border-top: 1px solid var(--border); white-space: nowrap; }
+.strategy-trades .num { text-align: right; }
+.strategy-trade-link {
+  min-height: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--accent-fg); font: inherit;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px;
+}
+.strategy-trade-link:hover { text-decoration-color: currentColor; background: none; }
+.strategy-empty { margin: 0; color: var(--text-muted); }
+
+@media (max-width: 640px) {
+  /* The chart keeps most of the height: the panel scrolls within what is left. */
+  .strategy-panel { max-height: 28%; }
+  .strategy-summary { gap: 10px; padding: 4px 10px; }
+  .strategy-fact-wide { display: none; }
+  .strategy-body { padding: 2px 10px 10px; }
+  .strategy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; width: 100%; }
+  .strategy-overview { gap: 10px; }
+}

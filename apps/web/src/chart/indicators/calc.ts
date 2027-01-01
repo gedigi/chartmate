@@ -100,7 +100,7 @@ export function rollingTwap(bars: TwapBar[], windowMs: number): Array<{ twap: nu
  * TR = max(h−l, |h−prevC|, |l−prevC|) (first bar: h−l). The first ATR (at index period−1) is the mean of
  * the first `period` TRs; then ATR = (prevATR·(period−1) + TR) / period.
  */
-export function atr(bars: AtrBar[], period: number): Array<{ atr: number | null }> {
+export function atr(bars: readonly AtrBar[], period: number): Array<{ atr: number | null }> {
   const out: Array<{ atr: number | null }> = [];
   const p = Math.max(1, Math.floor(period));
   let prevClose: number | null = null;

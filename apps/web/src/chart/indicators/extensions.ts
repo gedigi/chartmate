@@ -42,6 +42,14 @@ export function customIndicatorProblem(v: unknown): string | null {
   }
   if (c.levels !== undefined && c.pane !== 'sub') return 'catalog.levels is only supported on sub-pane indicators';
   if (c.description !== undefined && typeof c.description !== 'string') return 'catalog.description must be a string';
+  if (c.kind !== undefined && c.kind !== 'strategy') return "catalog.kind must be 'strategy' when given";
+  if (c.choices !== undefined) {
+    const ok = typeof c.choices === 'object' && c.choices !== null && Object.entries(c.choices).every(([k, v]) => {
+      const i = Number(k);
+      return Number.isInteger(i) && i >= 0 && i < (c.defaultParams as number[]).length && isStringArray(v) && v.length > 0;
+    });
+    if (!ok) return 'catalog.choices must map param indices to non-empty lists of labels';
+  }
   if (usePricePrecision !== undefined && typeof usePricePrecision !== 'boolean') return 'usePricePrecision must be a boolean';
   return null;
 }
@@ -59,12 +67,14 @@ export function collectCustomIndicators(modules: Record<string, { default?: unkn
 }
 
 /**
- * Every module in ./custom/ (bundled at build time). Each must `export default { template, catalog }`
+ * Every module in ./custom/ and ../strategies/list/ (bundled at build time). Each must `export default { template, catalog }`
  * (see CustomIndicator in types.ts).
  */
-export const CUSTOM_INDICATORS: readonly CustomIndicator[] = collectCustomIndicators(
-  import.meta.glob<{ default?: unknown }>('./custom/*.ts', { eager: true }),
-);
+export const CUSTOM_INDICATORS: readonly CustomIndicator[] = collectCustomIndicators({
+  ...import.meta.glob<{ default?: unknown }>('./custom/*.ts', { eager: true }),
+  // Strategies are indicators too (they backtest in calc and paint their trades in draw).
+  ...import.meta.glob<{ default?: unknown }>('../strategies/list/*.ts', { eager: true }),
+});
 
 /** Names of custom indicators whose values are formatted with the symbol's price precision. */
 export const PRICE_PRECISION_INDICATORS: ReadonlySet<string> = new Set(

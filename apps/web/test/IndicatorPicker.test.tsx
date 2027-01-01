@@ -29,16 +29,31 @@ describe('IndicatorPicker', () => {
     }
   });
 
-  it('filtering "rsi" shows RSI only; clicking adds it with default params', async () => {
+  it('filtering "rsi" shows RSI and the RSI 2 strategy only; clicking adds RSI with default params', async () => {
     const onAdd = vi.fn();
     render(<IndicatorPicker count={0} onAdd={onAdd} onClose={() => {}} />);
     await userEvent.type(screen.getByRole('searchbox'), 'rsi');
-    const items = within(screen.getByRole('dialog')).getAllByRole('listitem');
+    expect(within(screen.getByRole('list', { name: 'Strategies' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^RSI 2 pullback/),
+    ]);
+    const items = within(screen.getByRole('list', { name: 'Oscillators' })).getAllByRole('listitem');
     expect(items).toHaveLength(1);
     expect(items[0]).toHaveTextContent('RSI');
     expect(screen.queryByRole('heading', { name: 'Overlays' })).not.toBeInTheDocument();
     await userEvent.click(within(items[0]!).getByRole('button'));
     expect(onAdd).toHaveBeenCalledWith({ name: 'RSI', pane: 'sub', calcParams: [6, 12, 24], visible: true });
+  });
+
+  it('lists the strategies in their own group, by name with their rules, and adds one with its defaults', async () => {
+    const onAdd = vi.fn();
+    render(<IndicatorPicker count={0} onAdd={onAdd} onClose={() => {}} />);
+    const items = within(screen.getByRole('list', { name: 'Strategies' })).getAllByRole('listitem');
+    expect(items.map((li) => li.querySelector('.indicator-option-name')?.textContent)).toEqual([
+      'Trend breakout', 'Donchian breakout', 'Moving average crossover', 'RSI 2 pullback', 'Bollinger band reversion',
+    ]);
+    await userEvent.click(within(items[0]!).getByRole('button'));
+    expect(onAdd).toHaveBeenCalledWith({ name: 'STRAT_TREND', pane: 'main', calcParams: [200, 50, 20, 14, 2, 3, 5, 2, 0.1], visible: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Added Trend breakout · long and short');
   });
 
   it('shows an empty state when nothing matches', async () => {
@@ -106,7 +121,7 @@ describe('IndicatorButton', () => {
         { name: 'MA', pane: 'main', calcParams: [5, 10, 30, 60], visible: true },
       ],
     }));
-    await userEvent.click(within(dialog).getByRole('button', { name: /close/i }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });

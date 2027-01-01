@@ -1,9 +1,11 @@
 import { isIntraday, parseSymbolId, type CorporateEvent, type CorporateEventKind, type DrawingDefaults, type DrawingState, type IndicatorState, type Layout, type SessionMode, type SymbolId, type SymbolInfo, type Timeframe } from '@chartmate/shared';
-import { memo, useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'react';
 import { api, errorMessage, isPermanentError } from '../api/client';
 import { ChartAdapter, type EventHover, type IndicatorSpec, type ShownRange } from '../chart/ChartAdapter';
 import { eventDetail, eventTitle, eventWhen, type EventGroup } from '../chart/events';
-import { migrateCalcParams } from '../chart/indicators/catalog';
+import { catalogEntry, migrateCalcParams } from '../chart/indicators/catalog';
+import { strategyRuns } from '../chart/strategies/results';
+import { timezoneFor } from '../chart/timeLabels';
 import type { LoaderMeta } from '../chart/dataLoader';
 import { initialWindowMs, pollIntervalMs } from '../chart/periods';
 import { allTimeframe, rangeTimeframe, type RangeCalendar, type RangePreset } from '../chart/ranges';
@@ -21,6 +23,7 @@ import { DrawingToolbar } from './DrawingToolbar';
 import { IndicatorChips } from './IndicatorChips';
 import { RangeBar } from './RangeBar';
 import { StaleBadge } from './StaleBadge';
+import { StrategyPanel } from './StrategyPanel';
 import './ChartView.css';
 
 export interface ChartViewProps {
@@ -117,6 +120,7 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
   const themeRef = useRef(theme);
   themeRef.current = theme;
   const indicatorsRef = useRef(new Map<string, { id: string; state: IndicatorState }>());
+  const [strategyIds, setStrategyIds] = useState<readonly string[]>([]);
 
   const info = symbolInfo && symbolInfo.id === layout.symbol ? symbolInfo : null;
   const { pollMs, basketHasCrypto } = usePollMs(info);
@@ -147,6 +151,7 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
     return () => {
       ro?.disconnect();
       a.destroy();
+      for (const { id } of indicatorMap.values()) strategyRuns.forget(id);
       indicatorMap.clear();
       setAdapter(null);
     };
@@ -305,6 +310,7 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
     for (const [key, { id }] of current) {
       if (!desired.has(key)) {
         adapter.removeIndicator(id);
+        strategyRuns.forget(id);
         current.delete(key);
       }
     }
@@ -325,7 +331,13 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
         current.set(key, { id: cur.id, state: s });
       }
     }
+    // The visible strategies' chart indicators, in layout order (their results show in the panel under the chart).
+    const ids = [...current.values()].filter(({ state }) => state.visible && catalogEntry(state.name)?.kind === 'strategy').map(({ id }) => id);
+    setStrategyIds((prev) => (prev.length === ids.length && prev.every((x, i) => x === ids[i]) ? prev : ids));
   }, [adapter, indicators]);
+  const runs = useSyncExternalStore(strategyRuns.subscribe, strategyRuns.getSnapshot);
+  const shownRuns = strategyIds.flatMap((id) => { const r = runs.get(id); return r ? [r] : []; });
+  const showTrade = useCallback((ts: number) => adapter?.scrollToTimestamp(ts), [adapter]);
 
   // Drawings: restore per symbol; save debounced after user edits (only once the symbol's drawings loaded).
   const [drawingsFor, setDrawingsFor] = useState<SymbolId | null>(null);
@@ -492,6 +504,9 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
             </div>
           )}
         </div>
+        {info && dataFor === symbol && !symbolFailed && (
+          <StrategyPanel runs={shownRuns} tf={tf} timeZone={timezoneFor(info, tf)} pricePrecision={info.pricePrecision} onShowTrade={showTrade} />
+        )}
         {/* Bottom row, under the time axis (in flow, like the top row: it never covers plot data). */}
         {/* Scrolls sideways on a narrow chart, its hidden edge(s) faded. Enabled once the symbol has data (not on each
             reload: a range switching the interval must not take the focus away from its button). */}

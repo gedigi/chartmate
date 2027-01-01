@@ -5,6 +5,14 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- New: **strategies**, in the indicator picker's Strategies group. A strategy's trades are drawn on the chart
+  (entries, exits, stops) and a panel under the chart shows how it did on the loaded history: total return against
+  buy and hold, max drawdown, win rate, average win and loss, profit factor, an equity curve and the trade list.
+  Five to start: Trend breakout (SMA 200, EMA 50 and Donchian 20), Donchian breakout, Moving average crossover,
+  RSI 2 pullback and Bollinger band reversion, each with its own settings, a direction and a fee.
+
 ## [1.7.2] - 2026-12-30
 
 ### Everywhere

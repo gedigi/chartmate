@@ -25,6 +25,24 @@ async function pick(label: string, swatch: string) {
 }
 
 describe('IndicatorSettings', () => {
+  it('a strategy: titled by its name with its rules, direction as a select, the fee as a decimal that may be 0', async () => {
+    const onSave = vi.fn();
+    const strat: IndicatorState = { name: 'STRAT_RSI2', pane: 'main', calcParams: [2, 10, 200, 5, 0, 0.1], visible: true };
+    render(<IndicatorSettings state={strat} onSave={onSave} onClose={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'RSI 2 pullback settings' })).toBeInTheDocument();
+    expect(screen.getByText(/RSI 2 below 10/)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Colors' })).not.toBeInTheDocument();
+    const direction = screen.getByRole('combobox', { name: 'Direction' });
+    expect(direction).toHaveDisplayValue('Long only');
+    await userEvent.selectOptions(direction, 'Long and short');
+    const fee = screen.getByRole('textbox', { name: 'Fee per side (%)' });
+    await userEvent.clear(fee);
+    await userEvent.type(fee, '0');
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledWith({ ...strat, calcParams: [2, 10, 200, 5, 2, 0] });
+  });
+
+
   it('renders a dialog with one numeric input per param and one palette color picker per line', () => {
     render(<IndicatorSettings state={RSI} onSave={() => {}} onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: /RSI/ })).toHaveAttribute('aria-modal', 'true');

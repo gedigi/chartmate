@@ -71,6 +71,12 @@ install hook is `.pnpmfile.cjs`.
   (`registerAlertEditor` → `updateAlertById`, so the chart's next save keeps it), any other on the server (`PATCH` /
   `DELETE /api/alerts/:id`). The bell on a drawing with an alert is drawn by the overlay itself (`chart/alertBadge.ts`,
   `withAlertBadge` around every alertable template; the adapter keeps `alertBadges` in step), also only when supported.
+- Strategies (`apps/web/src/chart/strategies/`): a strategy is a custom indicator (`strategyIndicator` in
+  `define.ts`, modules in `list/`, collected with `indicators/custom/` by `extensions.ts`): its `calc` runs the pure
+  engine (`backtest.ts`: next-open fills, stops, fees, stats) on the chart's bars, returns per-bar marks its `draw`
+  paints, and publishes the result to `results.ts` (by chart indicator id), which `StrategyPanel` under the chart
+  reads. Stored in `layout.indicators` like any indicator (`CatalogEntry.kind: 'strategy'`; direction is a `choices`
+  param), so the layout schema did not change.
 - Several drawings selected (Shift-click): KLineChart selects one drawing at a time, so the adapter keeps the group
   (`chart/groupSelection.ts`, decided per press in `groupPress` before KLineChart sees it) and the same template wrapper
   draws the handle dots of the others. Delete, style, lock and a whole-drawing drag apply to the group.

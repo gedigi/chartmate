@@ -1,9 +1,14 @@
-import { isIntraday, nyParts, nyToUtc, tfMs, type AssetClass, type SessionMode, type Timeframe } from '@chartmate/shared';
+import { isIntraday, nyParts, nyToUtc, tfMs, type AssetClass, type SessionMode, type SymbolInfo, type Timeframe } from '@chartmate/shared';
 
 /**
  * Time texts drawn on the chart: time-axis tick labels with context ("Sep 21", "22", "13:30"), the crosshair date chip
  * ("Wed Sep 30 '26 · 12:30") and the bar-close countdown in the last price capsule. Pure; the timezone is the chart's.
  */
+
+/** Chart timezone: exchange time for intraday stock/basket charts, UTC otherwise (daily+ bars are UTC dates). */
+export function timezoneFor(symbol: Pick<SymbolInfo, 'assetClass'>, tf: Timeframe): string {
+  return isIntraday(tf) && symbol.assetClass !== 'crypto' ? 'America/New_York' : 'UTC';
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

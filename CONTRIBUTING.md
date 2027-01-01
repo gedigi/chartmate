@@ -298,6 +298,22 @@ If users need to know more (session anchoring, timeframes it does not support, u
 README's "Indicators" section (under "Using Chartmate") in the same pull request, and a line to the
 `## Unreleased` section of `CHANGELOG.md`.
 
+## Add a strategy
+
+A strategy is a custom indicator built from a `StrategyDef` (`apps/web/src/chart/strategies/define.ts`): one file in
+`apps/web/src/chart/strategies/list/` whose default export is `strategyIndicator(def)`. It is picked up like a custom
+indicator (same validation, same name space: the scaffold refuses a name a strategy uses) and listed in the picker's
+Strategies group; add its name to `ORDER` in `catalog.ts` for its place there.
+
+- `orders(bars, params)` returns, for each bar, what to do at the **next** bar's open (`Orders` in `backtest.ts`):
+  enter long or short with an optional stop, exit, or a trailing stop candidate. Read only bars up to the current
+  one. The engine (`runBacktest`) does the fills, stops, fees and statistics; do not simulate trades in the strategy.
+- `params` are the strategy's own; direction and fee are appended by `strategyIndicator` (at most 10 params in all).
+- Use the series helpers (`strategies/series.ts`), `atr` from `indicators/calc.ts` and `calcDonchian`; colors come
+  only from `activeIndicatorColors()` (the color-literal test covers `strategies/` too).
+- Test the rules on small hand-made bar series (`apps/web/test/strategies/`), then look at it in the app in both
+  themes, and describe it in the README's "Strategies" section and the changelog.
+
 ## Releases
 
 A release is a `vX.Y.Z` tag, which `.github/workflows/release.yml` creates once a version bump passes CI on `main`.

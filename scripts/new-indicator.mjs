@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 export const INDICATORS_DIR = 'apps/web/src/chart/indicators';
 export const CUSTOM_DIR = `${INDICATORS_DIR}/custom`;
+export const STRATEGIES_DIR = 'apps/web/src/chart/strategies/list';
 export const TEST_DIR = 'apps/web/test/indicators';
 
 const NAME_RE = /^[A-Za-z][A-Za-z0-9]{1,23}$/;
@@ -41,8 +42,12 @@ export function indicatorSpec(name, pane = 'sub') {
  */
 export function takenNames(root) {
   const sources = [join(root, INDICATORS_DIR, 'catalog.ts')];
-  const customDir = join(root, CUSTOM_DIR);
-  for (const f of readdirSync(customDir)) if (f.endsWith('.ts')) sources.push(join(customDir, f));
+  // Custom indicators and strategies share the indicator namespace.
+  for (const dir of [CUSTOM_DIR, STRATEGIES_DIR]) {
+    const abs = join(root, dir);
+    if (!existsSync(abs)) continue;
+    for (const f of readdirSync(abs)) if (f.endsWith('.ts')) sources.push(join(abs, f));
+  }
   const names = new Set();
   for (const f of sources) {
     for (const m of readFileSync(f, 'utf8').matchAll(/\bname: '([^']+)'/g)) names.add(m[1].toUpperCase());

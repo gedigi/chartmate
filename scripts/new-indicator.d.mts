@@ -13,6 +13,7 @@ export interface IndicatorSpec {
 
 export const INDICATORS_DIR: string;
 export const CUSTOM_DIR: string;
+export const STRATEGIES_DIR: string;
 export const TEST_DIR: string;
 export function indicatorSpec(name: string, pane?: string): IndicatorSpec;
 export function takenNames(root: string): Set<string>;

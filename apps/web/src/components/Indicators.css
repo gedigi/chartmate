@@ -40,6 +40,9 @@
 }
 .event-option[aria-pressed='true'] .event-option-badge { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .event-option[aria-pressed='false'] .indicator-option-name { color: var(--text-muted); }
+/* Strategies: the name above its rules (the rules are the point: no tooltip to find them). */
+.strategy-option { flex-direction: column; align-items: stretch; gap: 2px; }
+.strategy-option .indicator-option-label { font-size: 12px; line-height: 1.4; }
 .indicator-empty { color: var(--text-muted); margin: 8px 0; }
 .indicator-picker-status { min-height: 1.2em; font-size: 12px; color: var(--text-muted); }
 
@@ -58,6 +61,8 @@
 .chart-appearance .appearance-warning { margin: 0; padding: 3px 8px; border-radius: var(--radius); font-size: 12px; background: var(--warn-bg); color: var(--warn-text); }
 .settings-error { grid-column: 2; font-size: 12px; }
 /* MA / EMA periods: a remove button after each value, and Add period below the list. */
+.settings-row.settings-choice { grid-template-columns: 1fr 150px; }
+.settings-row.settings-choice select { width: 100%; }
 .settings-row.settings-period { grid-template-columns: 1fr 120px 28px; }
 .settings-remove {
   width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;

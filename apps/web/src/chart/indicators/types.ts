@@ -19,7 +19,10 @@ export interface CatalogEntry {
   lineSlots?: number[];
   /** Draws histogram bars (styles.bars[0] up/down colors are editable). */
   bars?: boolean;
-  /** Indices of params that accept decimals > 0; every other param must be an integer in 1…1000. */
+  /**
+   * Indices of params that accept decimals > 0 (or ≥ their `paramMin` when one is given, e.g. a fee of 0); every other
+   * param must be an integer in 1…1000.
+   */
   decimalParams?: number[];
   /** Per-param minimum of an integer param (index-aligned; missing entries default to 1). */
   paramMin?: number[];
@@ -40,6 +43,13 @@ export interface CatalogEntry {
   chipLabel?: (params: readonly number[]) => string;
   /** Optional longer explanation (picker / chip tooltip). */
   description?: string;
+  /** A strategy (listed in the picker's Strategies group; its results show in the panel under the chart). */
+  kind?: 'strategy';
+  /**
+   * Params picked from a list (edited with a select), by param index: the param stores the chosen option's index, e.g.
+   * a strategy's direction (0 long only, 1 short only, 2 both).
+   */
+  choices?: Record<number, readonly string[]>;
 }
 
 /**

@@ -133,13 +133,26 @@ export function IndicatorSettings({ state, onSave, onClose, theme = 'dark', appe
   };
 
   return (
-    <Modal title={`${state.name} settings`} onClose={onClose} className="indicator-settings">
+    <Modal title={`${entry?.kind === 'strategy' ? entry.label : state.name} settings`} onClose={onClose} className="indicator-settings">
       <form onSubmit={submit} noValidate>
-        {entry && entry.label !== state.name && <p className="indicator-settings-subtitle">{entry.label}</p>}
+        {entry?.kind === 'strategy'
+          ? entry.description && <p className="indicator-settings-subtitle">{entry.description}</p>
+          : entry && entry.label !== state.name && <p className="indicator-settings-subtitle">{entry.label}</p>}
         {labels.length === 0 && <p className="indicator-settings-note">This indicator has no parameters.</p>}
         {labels.map((label, i) => {
           const id = `${idBase}-p${i}`;
           const err = errors[i];
+          const options = entry?.choices?.[i];
+          if (options) {
+            return (
+              <div key={id} className="settings-row settings-choice">
+                <label htmlFor={id}>{label}</label>
+                <select id={id} value={values[i]} onChange={(e) => setValues((vs) => vs.map((v, j) => (j === i ? e.target.value : v)))}>
+                  {options.map((o, k) => <option key={o} value={String(k)}>{o}</option>)}
+                </select>
+              </div>
+            );
+          }
           return (
             <div key={id} className={variable ? 'settings-row settings-period' : 'settings-row'}>
               <label htmlFor={id}>{label}</label>

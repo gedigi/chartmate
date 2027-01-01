@@ -49,7 +49,8 @@ const BUILTIN: CatalogEntry[] = [
 ];
 
 /** Picker order; custom indicators not listed here go after the built-ins of their pane. */
-const ORDER = ['MA', 'EMA', 'BOLL', 'DC', 'SAR', 'VWAP', 'TWAP', 'BBI', 'VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'ATR', 'OBV', 'WR', 'DMI', 'ROC', 'MTM', 'TRIX', 'AO', 'SMA'];
+const ORDER = ['MA', 'EMA', 'BOLL', 'DC', 'SAR', 'VWAP', 'TWAP', 'BBI', 'VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'ATR', 'OBV', 'WR', 'DMI', 'ROC', 'MTM', 'TRIX', 'AO', 'SMA',
+  'STRAT_TREND', 'STRAT_DONCHIAN', 'STRAT_MA_CROSS', 'STRAT_RSI2', 'STRAT_BOLL_REVERT'];
 
 function buildCatalog(): CatalogEntry[] {
   const byName = new Map<string, CatalogEntry>(BUILTIN.map((e) => [e.name, e]));
@@ -221,7 +222,15 @@ export function validateParam(name: string, index: number, raw: string): string 
   const v = Number(text);
   if (!Number.isFinite(v)) return 'Must be a number';
   const entry = catalogEntry(name);
-  if (entry?.decimalParams?.includes(index)) return v > 0 ? null : 'Must be greater than 0';
+  const options = entry?.choices?.[index];
+  if (options) return Number.isInteger(v) && v >= 0 && v < options.length ? null : 'Pick an option';
+  if (entry?.decimalParams?.includes(index)) {
+    const floor = entry.paramMin?.[index];
+    if (floor === undefined) return v > 0 ? null : 'Must be greater than 0';
+    if (v < floor) return `Must be at least ${floor}`;
+    const cap = entry.paramMax?.[index];
+    return cap === undefined || v <= cap ? null : `Must be at most ${cap}`;
+  }
   const min = entry?.paramMin?.[index] ?? 1;
   const max = entry?.paramMax?.[index] ?? MAX_PERIOD;
   if (!Number.isInteger(v) || v < min) return `Must be a whole number ≥ ${min}`;

@@ -44,7 +44,7 @@ import {
 import { registerSessionShade, SESSION_SHADE, SHADE_INDICATORS } from './sessionShade';
 import { textColoredLegends } from './barLegends';
 import { solidBarFigures } from './solidBars';
-import { calendarTicks, countdownText, crosshairDate, hasCountdown, tickLabelFits } from './timeLabels';
+import { calendarTicks, countdownText, crosshairDate, hasCountdown, tickLabelFits, timezoneFor } from './timeLabels';
 import { textWidth } from './axisRange';
 import {
   candleStyles, CHART_FONT, chartStyles, DEFAULT_TEXT_SIZE, defaultIndicatorBars, defaultIndicatorCircles, effectiveBarColors, indicatorLevelColor, overlayStyles, refreshThemeTokens, resolveAppearance, resolvePaletteColor, themeSoftTone, themeTokens,
@@ -177,10 +177,6 @@ function barTimeFormat(tf: Timeframe, timezone: string): (ts: number) => string 
   return (ts) => f.format(new Date(ts)).replace(',', '');
 }
 
-/** Chart timezone: exchange time for intraday stock/basket charts, UTC otherwise (daily+ bars are UTC dates). */
-function timezoneFor(symbol: SymbolInfo, tf: Timeframe): string {
-  return isIntraday(tf) && symbol.assetClass !== 'crypto' ? 'America/New_York' : 'UTC';
-}
 
 
 function completePoints(o: Overlay): Array<{ timestamp: number; value: number }> | null {
@@ -2654,6 +2650,20 @@ export class ChartAdapter {
   onRangeShown(cb: (shown: ShownRange) => void): () => void {
     this.rangeShownListeners.add(cb);
     return () => this.rangeShownListeners.delete(cb);
+  }
+
+  /**
+   * Scrolls the chart so the bar at `timestamp` sits in the middle of the view (the strategy panel's trade list; a trade
+   * then shows with the bars around it). KLineChart scrolls a data index to the right edge, so half a view later is aimed at.
+   */
+  scrollToTimestamp(timestamp: number): void {
+    const data = this.chart.getDataList();
+    if (data.length === 0) return;
+    let index = data.findIndex((d) => d.timestamp >= timestamp);
+    if (index < 0) index = data.length - 1;
+    const { realFrom, realTo } = this.chart.getVisibleRange();
+    const half = Math.max(0, Math.floor((realTo - realFrom) / 2));
+    this.chart.scrollToDataIndex(Math.min(data.length - 1, index + half), 200);
   }
 
   /** Width (px) of the price pane's plot area, where bars are laid out (0 before the first layout). */

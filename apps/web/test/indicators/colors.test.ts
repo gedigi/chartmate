@@ -101,11 +101,12 @@ describe('every indicator default color is in the palette', () => {
     expect(colorLiterals(`s('// not a comment #123456')`)).toEqual(['#123456']);
   });
 
-  it('no hardcoded colors in indicator code (src/chart/indicators/**)', () => {
-    const root = resolve(__dirname, '../../src/chart/indicators');
+  it('no hardcoded colors in indicator and strategy code (src/chart/indicators/**, src/chart/strategies/**)', () => {
+    const chart = resolve(__dirname, '../../src/chart');
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
       .flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : d.name.endsWith('.ts') ? [join(dir, d.name)] : []));
-    const offenders = files(root).flatMap((f) => colorLiterals(readFileSync(f, 'utf8')).map((c) => `${f.slice(root.length + 1)}: ${c}`));
+    const offenders = ['indicators', 'strategies'].flatMap((d) => files(join(chart, d)))
+      .flatMap((f) => colorLiterals(readFileSync(f, 'utf8')).map((c) => `${f.slice(chart.length + 1)}: ${c}`));
     expect(offenders).toEqual([]);
   });
 });

@@ -22,12 +22,18 @@ const EVENTS: Record<CorporateEventKind, { name: string; label: string; letter: 
   split: { name: 'Splits', label: 'Stock splits and their ratios', letter: 'S' },
 };
 
-const GROUPS: Array<{ pane: CatalogEntry['pane']; title: string }> = [
-  { pane: 'main', title: 'Overlays' },
-  { pane: 'sub', title: 'Oscillators' },
+const GROUPS: Array<{ key: string; title: string; has: (e: CatalogEntry) => boolean }> = [
+  { key: 'main', title: 'Overlays', has: (e) => e.kind === undefined && e.pane === 'main' },
+  { key: 'sub', title: 'Oscillators', has: (e) => e.kind === undefined && e.pane === 'sub' },
+  { key: 'strategy', title: 'Strategies', has: (e) => e.kind === 'strategy' },
 ];
 
-const matches = (e: CatalogEntry, q: string) => !q || e.name.toLowerCase().includes(q) || e.label.toLowerCase().includes(q);
+/** Indicators match on their code or name; strategies on the start of a word of their name (their code is internal). */
+const matches = (e: CatalogEntry, q: string) => {
+  if (!q) return true;
+  if (e.kind === 'strategy') return e.label.toLowerCase().split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) || e.label.toLowerCase().startsWith(q);
+  return e.name.toLowerCase().includes(q) || e.label.toLowerCase().includes(q);
+};
 
 /** Modal list of the indicator catalog with a search filter. Stays open so several can be added. */
 export function IndicatorPicker({ onAdd, onClose, count, hiddenEvents = [], onToggleEvent }: IndicatorPickerProps): JSX.Element {
@@ -35,7 +41,7 @@ export function IndicatorPicker({ onAdd, onClose, count, hiddenEvents = [], onTo
   const [added, setAdded] = useState<string | null>(null);
   const idBase = useId();
   const q = query.trim().toLowerCase();
-  const groups = GROUPS.map((g) => ({ ...g, items: CATALOG.filter((e) => e.pane === g.pane && matches(e, q)) }));
+  const groups = GROUPS.map((g) => ({ ...g, items: CATALOG.filter((e) => g.has(e) && matches(e, q)) }));
   const eventKinds = onToggleEvent
     ? CORPORATE_EVENT_KINDS.filter((k) => !q || EVENTS[k].name.toLowerCase().includes(q) || EVENTS[k].label.toLowerCase().includes(q))
     : [];
@@ -67,15 +73,22 @@ export function IndicatorPicker({ onAdd, onClose, count, hiddenEvents = [], onTo
       )}
       <div className="indicator-groups">
         {groups.map((g) => g.items.length > 0 && (
-          <section key={g.pane} className="indicator-group">
-            <h3 id={`${idBase}-${g.pane}`} className="indicator-group-title">{g.title}</h3>
-            <ul aria-labelledby={`${idBase}-${g.pane}`}>
+          <section key={g.key} className="indicator-group">
+            <h3 id={`${idBase}-${g.key}`} className="indicator-group-title">{g.title}</h3>
+            <ul aria-labelledby={`${idBase}-${g.key}`}>
               {g.items.map((e) => (
                 <li key={e.name}>
-                  <button type="button" className="indicator-option" disabled={full} title={e.description} onClick={() => add(e)}>
-                    <span className="indicator-option-name">{e.name}</span>
-                    <span className="indicator-option-label">{e.label}</span>
-                  </button>
+                  {e.kind === 'strategy' ? (
+                    <button type="button" className="indicator-option strategy-option" disabled={full} onClick={() => add(e)}>
+                      <span className="indicator-option-name">{e.label}</span>
+                      <span className="indicator-option-label">{e.description}</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="indicator-option" disabled={full} title={e.description} onClick={() => add(e)}>
+                      <span className="indicator-option-name">{e.name}</span>
+                      <span className="indicator-option-label">{e.label}</span>
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
