@@ -12,6 +12,8 @@ app, the Docker image and the release tag share one version number.
   buy and hold, max drawdown, win rate, average win and loss, profit factor, an equity curve and the trade list.
   Five to start: Trend breakout (SMA 200, EMA 50 and Donchian 20), Donchian breakout, Moving average crossover,
   RSI 2 pullback and Bollinger band reversion, each with its own settings, a direction and a fee.
+- Dependencies: glob 15.0.20 (moderate advisories in ignore patterns; the server's static file hosting uses it with a
+  fixed pattern) and js-yaml 4.3.3 (build tools only).
 
 ## [1.7.2] - 2026-12-30
 
