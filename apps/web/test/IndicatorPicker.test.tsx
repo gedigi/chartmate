@@ -51,6 +51,8 @@ describe('IndicatorPicker', () => {
     expect(items.map((li) => li.querySelector('.indicator-option-name')?.textContent)).toEqual([
       'Trend breakout', 'Donchian breakout', 'Moving average crossover', 'RSI 2 pullback', 'Bollinger band reversion',
     ]);
+    // Named by the strategy alone; its rules are the button's description.
+    expect(within(items[0]!).getByRole('button', { name: 'Trend breakout' })).toHaveAccessibleDescription(/Donchian breakouts in the direction/);
     await userEvent.click(within(items[0]!).getByRole('button'));
     expect(onAdd).toHaveBeenCalledWith({ name: 'STRAT_TREND', pane: 'main', calcParams: [200, 50, 20, 14, 2, 3, 5, 2, 0.1], visible: true });
     expect(screen.getByRole('status')).toHaveTextContent('Added Trend breakout · long and short');

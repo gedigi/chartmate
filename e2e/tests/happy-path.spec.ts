@@ -94,7 +94,7 @@ test('happy path: chart, indicators, drawings, baskets', async ({ page, request 
   const picker = page.getByRole('dialog', { name: 'Indicators' });
   await picker.getByRole('button', { name: /^RSI\s*Relative strength index/ }).click();
   await expect(picker.getByRole('status')).toHaveText(/Added RSI/);
-  await picker.getByRole('button', { name: 'Close' }).click();
+  await picker.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(picker).toBeHidden();
   const chips = page.getByRole('list', { name: 'Active indicators' });
   await expect(chips.getByText(/^RSI\b/)).toBeVisible();

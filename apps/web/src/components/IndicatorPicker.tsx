@@ -79,9 +79,12 @@ export function IndicatorPicker({ onAdd, onClose, count, hiddenEvents = [], onTo
               {g.items.map((e) => (
                 <li key={e.name}>
                   {e.kind === 'strategy' ? (
-                    <button type="button" className="indicator-option strategy-option" disabled={full} onClick={() => add(e)}>
+                    <button
+                      type="button" className="indicator-option strategy-option" disabled={full} onClick={() => add(e)}
+                      aria-label={e.label} aria-describedby={`${idBase}-${e.name}-rules`}
+                    >
                       <span className="indicator-option-name">{e.label}</span>
-                      <span className="indicator-option-label">{e.description}</span>
+                      <span className="indicator-option-label" id={`${idBase}-${e.name}-rules`}>{e.description}</span>
                     </button>
                   ) : (
                     <button type="button" className="indicator-option" disabled={full} title={e.description} onClick={() => add(e)}>
