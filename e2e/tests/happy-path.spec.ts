@@ -92,7 +92,7 @@ test('happy path: chart, indicators, drawings, baskets', async ({ page, request 
   // 3. Indicator picker → RSI → chip.
   await page.getByRole('button', { name: 'Indicators', exact: true }).click();
   const picker = page.getByRole('dialog', { name: 'Indicators' });
-  await picker.getByRole('button', { name: /^RSI\b/ }).click();
+  await picker.getByRole('button', { name: /^RSI\s*Relative strength index/ }).click();
   await expect(picker.getByRole('status')).toHaveText(/Added RSI/);
   await picker.getByRole('button', { name: 'Close' }).click();
   await expect(picker).toBeHidden();
