@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../src/api/client';
 
-const adapters = vi.hoisted(() => [] as Array<{ load: { mock: { calls: unknown[][] } }; removeIndicator: unknown; scrollToTimestamp: unknown }>);
+const adapters = vi.hoisted(() => [] as Array<{ load: { mock: { calls: unknown[][] } }; removeIndicator: unknown; scrollToTimestamp: unknown; refreshStrategyHistory: { mock: { calls: unknown[][] } }; historyCb?: (s: string) => void }>);
 vi.mock('../src/chart/ChartAdapter', () => ({
   ChartAdapter: class {
     constructor() { adapters.push(this as never); }
@@ -17,7 +17,9 @@ vi.mock('../src/chart/ChartAdapter', () => ({
     setSelectedPrice = vi.fn(() => true); setSelectedLabel = vi.fn(); setSelectedExtend = vi.fn(); setSelectedFill = vi.fn(); setShiftConstraint = vi.fn(); onPriceEditRequest = vi.fn(() => () => {});
     clearMeasure = vi.fn(); onMeasureChange = vi.fn(() => () => {});
     showRange = vi.fn(); onRangeCanceled = vi.fn(() => () => {}); onRangeShown = vi.fn(() => () => {}); plotWidth = vi.fn(() => 1000);
-    scrollToTimestamp = vi.fn();
+    scrollToTimestamp = vi.fn(); refreshStrategyHistory = vi.fn();
+    historyCb: ((s: string) => void) | undefined;
+    onStrategyHistory = vi.fn((cb: (s: string) => void) => { this.historyCb = cb; return () => {}; });
   },
 }));
 
@@ -91,6 +93,12 @@ describe('ChartView strategy results', () => {
     expect(panel.previousElementSibling).toHaveClass('chart-stage');
     expect(panel.nextElementSibling).toHaveClass('chart-bottomrow');
     await userEvent.click(within(panel).getByRole('button', { name: /Moving average crossover/ }));
+    // The chart loads older history for the strategy; the panel says where that stands.
+    expect(adapters.at(-1)!.refreshStrategyHistory.mock.calls.length).toBeGreaterThan(0);
+    act(() => adapters.at(-1)!.historyCb!('loading'));
+    expect(panel).toHaveTextContent('Loading older history…');
+    act(() => adapters.at(-1)!.historyCb!('complete'));
+    expect(panel).toHaveTextContent('All available history.');
     await userEvent.click(within(panel).getByRole('button', { name: /Jan 5 '26 · 19:00/ }) /* 5m chart: New York time */);
     expect(adapters.at(-1)!.scrollToTimestamp).toHaveBeenCalledWith(Date.UTC(2026, 0, 6));
 

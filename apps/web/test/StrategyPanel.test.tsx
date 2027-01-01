@@ -32,6 +32,7 @@ describe('StrategyPanel', () => {
     expect(summary).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/Jan 5, 2026 – Jan 12, 2026 · 8 bars/)).toBeInTheDocument();
     expect(screen.getByText(/not a forecast/)).toBeInTheDocument();
+    expect(screen.queryByText(/history/)).not.toBeInTheDocument(); // no history state given
     const stat = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling;
     expect(stat('Win rate')).toHaveTextContent('50.0%');
     expect(stat('Average win')).toHaveTextContent('+20.0%');
@@ -45,5 +46,17 @@ describe('StrategyPanel', () => {
     expect(rows[2]).toHaveTextContent('10.00');
     await userEvent.click(within(rows[2]!).getByRole('button'));
     expect(onShowTrade).toHaveBeenCalledWith(T0 + DAY);
+  });
+});
+
+describe('StrategyPanel history note', () => {
+  it.each([
+    ['loading', 'Loading older history…'],
+    ['complete', 'All available history.'],
+    ['partial', 'The oldest history is not loaded: scroll back to test more.'],
+  ] as const)('%s', async (history, text) => {
+    render(<StrategyPanel runs={[run]} history={history} tf="1D" timeZone="UTC" pricePrecision={2} onShowTrade={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: /Moving average crossover/ }));
+    expect(screen.getByText(new RegExp(text.replace(/[.…]/g, '.')))).toBeInTheDocument();
   });
 });

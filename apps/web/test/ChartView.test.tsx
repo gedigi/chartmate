@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => {
   const instances: FakeAdapter[] = [];
   class FakeAdapter {
     seq = 0;
+    refreshStrategyHistory = vi.fn(); onStrategyHistory = vi.fn(() => () => {});
     events: LoaderEvents | null = null;
     changeCb: (() => void) | null = null;
     load = vi.fn((_p: unknown, ev: LoaderEvents) => { this.events = ev; });

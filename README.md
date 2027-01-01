@@ -656,15 +656,18 @@ and synced with the layout.
   dashed line from entry to exit (up color for a winner, down for a loser) and the stop as a stepped dashed line
   while a trade is open. The legend shows the strategy, its direction and the stop at the crosshair.
 - **Results panel**: one line per visible strategy (trades, total return, max drawdown); click it for the tested
-  range, total return against buying and holding over the same bars, max drawdown, win rate, average win and loss,
+  range and how much history it covers, total return against buying and holding over the same bars, max drawdown, win rate, average win and loss,
   profit factor, time in the market, an equity curve and the trade list (newest first; click a trade to scroll the
   chart to it). On a phone the panel takes at most a little over a quarter of the chart's height and scrolls.
 - **How it is tested**: signals use closed bars only and fill at the next bar's open; a stop fills when a bar's low
   (high, for a short) reaches it, or at the open when the bar gaps through it. One position at a time, fully
   invested, no leverage; the fee (0.1% per side by default, set in the settings) is charged on entry and exit. A trade
-  still open at the last bar is marked at the last close. The test covers the bars the chart has loaded (for 4h stock
-  charts about two years of free hourly data; crypto goes further), so scrolling back loads more and updates the
-  results. Past results on one symbol are not a forecast.
+  still open at the last bar is marked at the last close. The test covers the bars the chart has loaded, and while a
+  visible strategy is on the chart, the chart loads older history by itself, page after page, until there is none
+  (the view stays where it is; the results update as pages arrive). It stops after 40 pages or 60,000 bars, which
+  covers all of BTC's daily and 4h history but about 6.7 years of hourly bars; the panel says which: "Loading older
+  history…", "All available history" or "The oldest history is not loaded" (scrolling back then loads more). Free stock
+  data goes back about two years on intraday charts. Past results on one symbol are not a forecast.
 - **Settings**: each strategy's own parameters, **Direction** (long only, short only, or long and short; an opposite
   signal then reverses the position) and **Fee per side (%)** (0 is allowed).
 - **The strategies**:

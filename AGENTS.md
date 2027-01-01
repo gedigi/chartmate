@@ -75,7 +75,9 @@ install hook is `.pnpmfile.cjs`.
   `define.ts`, modules in `list/`, collected with `indicators/custom/` by `extensions.ts`): its `calc` runs the pure
   engine (`backtest.ts`: next-open fills, stops, fees, stats) on the chart's bars, returns per-bar marks its `draw`
   paints, and publishes the result to `results.ts` (by chart indicator id), which `StrategyPanel` under the chart
-  reads. Stored in `layout.indicators` like any indicator (`CatalogEntry.kind: 'strategy'`; direction is a `choices`
+  reads; while a visible strategy is on the chart the adapter loads older pages itself (`ensureStrategyHistory`, capped
+  by `MAX_HISTORY_PAGES` and `MAX_STRATEGY_BARS`, state reported through `onStrategyHistory`). Stored in
+  `layout.indicators` like any indicator (`CatalogEntry.kind: 'strategy'`; direction is a `choices`
   param), so the layout schema did not change.
 - Several drawings selected (Shift-click): KLineChart selects one drawing at a time, so the adapter keeps the group
   (`chart/groupSelection.ts`, decided per press in `groupPress` before KLineChart sees it) and the same template wrapper

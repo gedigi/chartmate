@@ -72,6 +72,10 @@ export const HORIZONTAL_DRAWINGS: ReadonlySet<string> = new Set(['horizontalStra
 
 /** Most older-data pages requested per load so positions starting before the loaded bars can be evaluated. */
 export const MAX_HISTORY_PAGES = 40;
+/** Strategies load older pages only while the chart holds fewer bars than this (calc and paint stay fast). */
+export const MAX_STRATEGY_BARS = 60_000;
+/** History loaded for the chart's strategies: none wanted, pages coming, all there is, or stopped at a cap. */
+export type StrategyHistory = 'idle' | 'loading' | 'complete' | 'partial';
 
 /** Most decimals a typed price keeps (crypto quotes can be finer than the symbol precision). */
 export const MAX_PRICE_DECIMALS = 8;
@@ -411,6 +415,7 @@ export class ChartAdapter {
     this.range = null; // a range shown with showRange belongs to the data it was fitted to
     this.rangePages = 0;
     this.historyPages = 0;
+    this.strategyPages = 0;
     this.historyBlocked = false;
     // Blank the chart at once: KLineChart keeps the previous series until the new init page arrives, which
     // could take several retries (old data must never sit under the new symbol / timeframe).
@@ -419,7 +424,7 @@ export class ChartAdapter {
     const loader = createDataLoader({ session: () => p.session, pollMs: p.pollMs }, {
       onMeta: (m) => events.onMeta(m),
       // Never keep drawings hidden because a page failed; no automatic older page until data arrives again.
-      onError: (e) => { this.historyBlocked = true; ready(); events.onError(e); },
+      onError: (e) => { this.historyBlocked = true; ready(); this.ensureStrategyHistory(); events.onError(e); },
       onConnection: (lost, e) => { if (lost) ready(); events.onConnection?.(lost, e); },
       onFatal: (e) => { ready(); events.onFatal?.(e); },
       onReload: () => { if (this.loader === loader) this.chart.resetData(); }, // gap too large to backfill
@@ -663,6 +668,7 @@ export class ChartAdapter {
   private onBarsAdded(): void {
     if (this.destroyed) return;
     this.ensurePositionHistory();
+    this.ensureStrategyHistory();
     this.continueRange();
     this.refreshMeasure(); // older bars shift the indexes: bars / volume are recounted from the bar times
     // The selected position's outcome follows new bars (polling / backfill).
@@ -1137,6 +1143,51 @@ export class ChartAdapter {
     if (typeof load !== 'function' || store?._loading === true) return;
     this.historyPages++;
     try { load.call(store, 'forward'); } catch { /* internal API changed: the outcome shows it needs data */ }
+  }
+
+  /** Older-data pages requested for strategies since the current load (bounded by MAX_HISTORY_PAGES). */
+  private strategyPages = 0;
+  private strategyHistory: StrategyHistory = 'idle';
+  private readonly strategyHistoryListeners = new Set<(s: StrategyHistory) => void>();
+
+  /** Called when the history loaded for the chart's strategies changes state (see StrategyHistory). */
+  onStrategyHistory(cb: (s: StrategyHistory) => void): () => void {
+    this.strategyHistoryListeners.add(cb);
+    return () => this.strategyHistoryListeners.delete(cb);
+  }
+
+  /** Strategies were added, removed, shown or hidden: load older history if one now needs it. */
+  refreshStrategyHistory(): void {
+    this.ensureStrategyHistory();
+  }
+
+  private setStrategyHistory(s: StrategyHistory): void {
+    if (s === this.strategyHistory) return;
+    this.strategyHistory = s;
+    for (const cb of [...this.strategyHistoryListeners]) cb(s);
+  }
+
+  /**
+   * A strategy's backtest covers the loaded bars, so while a visible strategy is on the chart, older pages are loaded
+   * one after the other (each arrival calls this again) until there is no older data, at most MAX_HISTORY_PAGES per
+   * load and while the chart holds fewer than MAX_STRATEGY_BARS bars. A failed page stops it until data arrives again.
+   */
+  private ensureStrategyHistory(): void {
+    if (this.destroyed || this.dataSymbol === null || this.dataSymbol !== this.loadSymbol) return;
+    const wanted = this.chart.getIndicators().some((i) => i.visible && catalogEntry(i.name)?.kind === 'strategy');
+    if (!wanted) return this.setStrategyHistory('idle');
+    if (!this.hasOlderData()) return this.setStrategyHistory('complete');
+    if (this.historyBlocked || this.strategyPages >= MAX_HISTORY_PAGES || this.chart.getDataList().length >= MAX_STRATEGY_BARS) {
+      return this.setStrategyHistory('partial');
+    }
+    const store = this.dataStore();
+    const load = store?._processDataLoad;
+    if (typeof load !== 'function') return this.setStrategyHistory('partial');
+    this.setStrategyHistory('loading');
+    // KLineChart ignores a request while it is loading: that page's arrival calls this again.
+    if (store?._loading === true) return;
+    this.strategyPages++;
+    try { load.call(store, 'forward'); } catch { this.setStrategyHistory('partial'); /* internal API changed */ }
   }
 
   /**
@@ -2307,6 +2358,7 @@ export class ChartAdapter {
   private onDataReady(): void {
     this.dataSymbol = this.loadSymbol;
     this.continueRange();
+    this.ensureStrategyHistory();
     this.renderEvents(); // events handed over before the first page arrived have bars to sit on now
     const pending = this.pendingRestore;
     if (!pending || (pending.symbol !== undefined && pending.symbol !== this.dataSymbol)) return;

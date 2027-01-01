@@ -3,12 +3,15 @@ import { useId, useState, type JSX } from 'react';
 import type { BacktestStats, Trade } from '../chart/strategies/backtest';
 import { formatPercent, formatRatio, formatTestedRange, formatTradeTime } from '../chart/strategies/format';
 import type { StrategyRun } from '../chart/strategies/results';
+import type { StrategyHistory } from '../chart/ChartAdapter';
 import { Sparkline } from './Sparkline';
 import './StrategyPanel.css';
 
 export interface StrategyPanelProps {
   /** The backtests of the visible strategies on the chart, in layout order. */
   runs: readonly StrategyRun[];
+  /** The older history the chart is loading for the strategies (the results follow it as it arrives). */
+  history?: StrategyHistory;
   tf: Timeframe;
   /** The chart's time zone (trade times and the tested range read as on the time axis). */
   timeZone: string;
@@ -33,7 +36,14 @@ const tone = (v: number | null) => (v === null || v === 0 ? undefined : v > 0 ? 
  * total return, max drawdown); expanded, the tested range, the statistics, the equity curve and the trade list (newest
  * first; a trade scrolls the chart to its entry).
  */
-export function StrategyPanel({ runs, tf, timeZone, pricePrecision, onShowTrade }: StrategyPanelProps): JSX.Element | null {
+const HISTORY_NOTE: Record<StrategyHistory, string> = {
+  idle: '',
+  loading: 'Loading older history…',
+  complete: 'All available history.',
+  partial: 'The oldest history is not loaded: scroll back to test more.',
+};
+
+export function StrategyPanel({ runs, history = 'idle', tf, timeZone, pricePrecision, onShowTrade }: StrategyPanelProps): JSX.Element | null {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   if (runs.length === 0) return null;
   const toggle = (id: string) => setOpen((s) => {
@@ -46,7 +56,7 @@ export function StrategyPanel({ runs, tf, timeZone, pricePrecision, onShowTrade 
     <section className="strategy-panel" aria-label="Strategy results" data-testid="strategy-panel">
       {runs.map((r) => (
         <StrategyBlock
-          key={r.id} run={r} expanded={open.has(r.id)} onToggle={() => toggle(r.id)}
+          key={r.id} run={r} history={history} expanded={open.has(r.id)} onToggle={() => toggle(r.id)}
           tf={tf} timeZone={timeZone} pricePrecision={pricePrecision} onShowTrade={onShowTrade}
         />
       ))}
@@ -56,7 +66,7 @@ export function StrategyPanel({ runs, tf, timeZone, pricePrecision, onShowTrade 
 
 interface BlockProps extends Omit<StrategyPanelProps, 'runs'> { run: StrategyRun; expanded: boolean; onToggle: () => void }
 
-function StrategyBlock({ run, expanded, onToggle, tf, timeZone, pricePrecision, onShowTrade }: BlockProps): JSX.Element {
+function StrategyBlock({ run, history = 'idle', expanded, onToggle, tf, timeZone, pricePrecision, onShowTrade }: BlockProps): JSX.Element {
   const id = useId();
   const { stats, trades, equity } = run.result;
   const open = trades.filter((t) => t.exitIndex === null).length;
@@ -79,7 +89,7 @@ function StrategyBlock({ run, expanded, onToggle, tf, timeZone, pricePrecision, 
         <div className="strategy-body" id={`${id}-body`}>
           <p className="strategy-range">
             {stats.from !== null && stats.to !== null ? formatTestedRange(stats.from, stats.to, timeZone) : 'No bars'} · {stats.bars.toLocaleString('en-US')} bars.
-            {' '}Results on the loaded history, not a forecast; scroll back to test more.
+            {HISTORY_NOTE[history] && ` ${HISTORY_NOTE[history]}`} Past results, not a forecast.
           </p>
           <div className="strategy-overview">
             <Stats stats={stats} open={open} />

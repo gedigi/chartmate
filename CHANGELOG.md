@@ -5,6 +5,12 @@ app, the Docker image and the release tag share one version number.
 
 ## Unreleased
 
+### Everywhere
+
+- Strategies are tested on all the history there is: with a strategy on the chart, older bars load by themselves
+  (up to 40 pages or 60,000 bars), and the results panel says whether the test covers all available history.
+  Before, a strategy only saw the last 60 days of an hourly chart, 240 days of a 4h chart or 3 years of a daily one.
+
 ## [1.8.0] - 2027-01-01
 
 ### Everywhere

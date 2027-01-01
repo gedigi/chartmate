@@ -1,7 +1,7 @@
 import { isIntraday, parseSymbolId, type CorporateEvent, type CorporateEventKind, type DrawingDefaults, type DrawingState, type IndicatorState, type Layout, type SessionMode, type SymbolId, type SymbolInfo, type Timeframe } from '@chartmate/shared';
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'react';
 import { api, errorMessage, isPermanentError } from '../api/client';
-import { ChartAdapter, type EventHover, type IndicatorSpec, type ShownRange } from '../chart/ChartAdapter';
+import { ChartAdapter, type EventHover, type IndicatorSpec, type ShownRange, type StrategyHistory } from '../chart/ChartAdapter';
 import { eventDetail, eventTitle, eventWhen, type EventGroup } from '../chart/events';
 import { catalogEntry, migrateCalcParams } from '../chart/indicators/catalog';
 import { strategyRuns } from '../chart/strategies/results';
@@ -334,7 +334,10 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
     // The visible strategies' chart indicators, in layout order (their results show in the panel under the chart).
     const ids = [...current.values()].filter(({ state }) => state.visible && catalogEntry(state.name)?.kind === 'strategy').map(({ id }) => id);
     setStrategyIds((prev) => (prev.length === ids.length && prev.every((x, i) => x === ids[i]) ? prev : ids));
+    adapter.refreshStrategyHistory(); // a visible strategy loads the older history it is tested on
   }, [adapter, indicators]);
+  const [strategyHistory, setStrategyHistory] = useState<StrategyHistory>('idle');
+  useEffect(() => adapter?.onStrategyHistory(setStrategyHistory), [adapter]);
   const runs = useSyncExternalStore(strategyRuns.subscribe, strategyRuns.getSnapshot);
   const shownRuns = strategyIds.flatMap((id) => { const r = runs.get(id); return r ? [r] : []; });
   const showTrade = useCallback((ts: number) => adapter?.scrollToTimestamp(ts), [adapter]);
@@ -505,7 +508,7 @@ function ChartViewPanel({ layout, setLayout, symbolInfo, symbolError = null, sym
           )}
         </div>
         {info && dataFor === symbol && !symbolFailed && (
-          <StrategyPanel runs={shownRuns} tf={tf} timeZone={timezoneFor(info, tf)} pricePrecision={info.pricePrecision} onShowTrade={showTrade} />
+          <StrategyPanel runs={shownRuns} history={strategyHistory} tf={tf} timeZone={timezoneFor(info, tf)} pricePrecision={info.pricePrecision} onShowTrade={showTrade} />
         )}
         {/* Bottom row, under the time axis (in flow, like the top row: it never covers plot data). */}
         {/* Scrolls sideways on a narrow chart, its hidden edge(s) faded. Enabled once the symbol has data (not on each
